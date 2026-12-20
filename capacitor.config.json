@@ -1,0 +1,12 @@
+{
+  "appId": "com.xline.chat",
+  "appName": "xline",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  }
+}

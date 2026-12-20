@@ -1,0 +1,13 @@
+node_modules/
+android/
+ios/
+dist/
+build/
+.gradle/
+*.apk
+*.aab
+*.log
+.DS_Store
+.env
+.vscode/
+.idea/

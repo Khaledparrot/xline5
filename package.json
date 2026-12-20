@@ -1,0 +1,29 @@
+{
+  "name": "xline",
+  "version": "7.0.0",
+  "private": true,
+  "description": "xline \u2014 private peer-to-peer chat in one HTML file. Same key, same room. Text, photos, files, voice notes, audio and video calls.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node test/e2e.mjs",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android",
+    "android:patch": "node scripts/patch-android.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "aedes": "^1.2.0",
+    "puppeteer-core": "^24.43.1",
+    "ws": "^8.23.1"
+  },
+  "dependencies": {
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/local-notifications": "^7.0.0"
+  }
+}

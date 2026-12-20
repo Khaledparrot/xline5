@@ -1,0 +1,4236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0c11">
+<title>xline</title>
+<style>
+:root {
+  --bg: #0a0c11; --bg-soft: #10131b; --panel: #141822; --panel-2: #1a1f2b;
+  --line: #242a38; --line-soft: #1d2230; --text: #e9edf5; --muted: #8b94a7;
+  --muted-2: #626c80; --accent: #4fd1c5; --accent-ink: #04231f;
+  --mine-a: #1c6d68; --mine-b: #175a57; --danger: #f0736b;
+  --radius: 16px; --ease: cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html {
+  /* The system font size is applied by the app itself; this stops the browser
+     inflating text a second time and breaking the layout. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html, body {
+  height: 100%;
+  margin: 0;
+  /* Native feel: no rubber-band scroll, no long-press callout, no selection on the
+     chrome. Messages and fields opt back in below. */
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.msg .body, .msg .who, .msg .fname, input, textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+body {
+  background:
+    radial-gradient(900px 500px at 12% -10%, rgba(79, 209, 197, 0.09), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(90, 130, 255, 0.07), transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; display: flex;
+  height: 100dvh; max-height: 100dvh; overflow: hidden;
+}
+.hidden { display: none !important; }
+.screen { flex: 1; display: flex; min-height: 0; min-width: 0; overflow: hidden; }
+button { font: inherit; cursor: pointer; color: inherit; }
+input { font: inherit; }
+
+/* ---------------------------------------------------------------- unlock */
+#unlock {
+  flex-direction: column; overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 16px);
+}
+
+.brand-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; margin: 0; flex: none;
+}
+.brand-mark { width: 30px; height: 30px; color: #ffffff; }
+.brand-mark svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.brand-name { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; color: var(--text); }
+
+.unlock-body { flex: 1; display: grid; place-items: center; width: 100%; padding: 18px 0; }
+.unlock-form { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+
+.key-field { position: relative; display: block; }
+.key-field input {
+  width: 100%; background: #0d1017; border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 66px 14px 16px; color: var(--text); outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.key-field input:focus { border-color: rgba(79, 209, 197, 0.5); box-shadow: 0 0 0 3px rgba(79, 209, 197, 0.1); }
+.key-field input::placeholder { color: #414a5c; }
+.peek {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  background: transparent; border: none; color: var(--muted-2); font-size: 12px;
+  padding: 8px 10px; border-radius: 8px;
+}
+.peek:hover { color: var(--text); }
+
+.strength { height: 2px; background: #141922; border-radius: 2px; overflow: hidden; }
+.strength i { display: block; height: 100%; width: 0; background: var(--danger); transition: width 0.25s, background 0.25s; }
+
+.btn-enter {
+  padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 650;
+  background: linear-gradient(180deg, #5fe0d2, #3cbdb1); color: var(--accent-ink);
+  transition: filter 0.15s, transform 0.06s;
+}
+.btn-enter:hover { filter: brightness(1.05); }
+.btn-enter:active { transform: translateY(1px); }
+.btn-enter:disabled { opacity: 0.6; cursor: default; }
+
+.status { margin: 0; font-size: 12.5px; color: var(--accent); text-align: center; min-height: 16px; }
+.status.error { color: var(--danger); }
+
+.unlock-foot { display: flex; flex-direction: column; align-items: center; gap: 10px; flex: none; }
+.foot-icons { display: flex; align-items: center; gap: 34px; }
+.plain-icon {
+  width: 34px; height: 34px; padding: 0; background: none; border: none;
+  color: #ffffff; opacity: 0.8; display: grid; place-items: center;
+  transition: opacity 0.15s, transform 0.08s;
+}
+.plain-icon svg { width: 19px; height: 19px; }
+.plain-icon:hover { opacity: 1; }
+.plain-icon:active { transform: scale(0.92); }
+.build { font-size: 9.5px; color: #2c3342; letter-spacing: 0.3px; }
+
+.overlay {
+  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 18px;
+  background: rgba(4, 6, 10, 0.82); backdrop-filter: blur(3px); overflow-y: auto;
+}
+.sheet {
+  width: 100%; max-width: 400px; background: linear-gradient(180deg, var(--panel), var(--bg-soft));
+  border: 1px solid var(--line); border-radius: 18px; padding: 20px;
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.95);
+}
+.sheet h2 { margin: 0 0 14px; font-size: 16.5px; font-weight: 620; letter-spacing: -0.2px; }
+.sheet label { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; color: var(--muted-2); margin-bottom: 7px; }
+.sheet input[type=text], .sheet textarea {
+  width: 100%; background: #0d1017; border: 1px solid var(--line); border-radius: 11px;
+  color: var(--text); padding: 12px 14px; outline: none; margin-bottom: 14px;
+  font: inherit;
+}
+.sheet textarea {
+  font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; resize: vertical;
+  word-break: break-all; line-height: 1.5;
+}
+.sheet .check { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 18px; font-size: 13px; color: var(--muted); cursor: pointer; line-height: 1.45; }
+.sheet .check input { width: 16px; height: 16px; margin-top: 1px; accent-color: var(--accent); flex: none; }
+.sheet .btn-primary { width: 100%; margin-top: 0; }
+.sheet .btn-secondary { width: 100%; padding: 13px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); }
+
+.diag-out {
+  display: none; margin: 0 0 14px; padding: 12px; border-radius: 11px; background: #0d1017;
+  border: 1px solid var(--line); color: var(--muted); font-size: 11.5px; line-height: 1.6;
+  white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Menlo, monospace;
+}
+.diag-out.on { display: block; }
+.lang-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.members { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.member {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 11px; background: #0d1017;
+}
+.member .who { flex: 1; font-size: 13.5px; }
+.member .votes { font-size: 11px; color: var(--muted-2); }
+.member button {
+  background: none; border: 1px solid rgba(240, 115, 107, 0.45); color: var(--danger);
+  border-radius: 9px; padding: 7px 11px; font-size: 12px;
+}
+.member button:disabled { opacity: 0.45; border-color: var(--line); color: var(--muted-2); }
+.lang-item {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  padding: 12px 14px; border-radius: 11px; background: #0d1017; border: 1px solid var(--line);
+  color: var(--text); font-size: 14px; text-align: left; transition: border-color 0.15s, background 0.15s;
+}
+.lang-item:hover { border-color: #303849; background: #121722; }
+.lang-item.active { border-color: rgba(79, 209, 197, 0.5); color: var(--accent); }
+.lang-item .tag { font-size: 11px; color: var(--muted-2); letter-spacing: 0.5px; }
+
+/* ------------------------------------------------------------------ chat */
+#chat { align-items: stretch; justify-content: center; }
+.app-shell { display: flex; flex-direction: column; min-height: 0; flex: 1; background: var(--bg-soft); position: relative; }
+.topbar { display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 11px) 14px 11px; border-bottom: 1px solid var(--line-soft); background: rgba(16, 19, 27, 0.92); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 4; }
+.room { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); flex: none; transition: background 0.3s; }
+.pulse.on { background: var(--accent); box-shadow: 0 0 0 4px rgba(79, 209, 197, 0.14); }
+.pulse.busy { background: #e0b04a; box-shadow: 0 0 0 4px rgba(224, 176, 74, 0.14); animation: blink 1.4s infinite; }
+@keyframes blink { 50% { opacity: 0.35; } }
+.room-text { display: flex; flex-direction: column; min-width: 0; }
+.room-meta { display: flex; align-items: center; gap: 7px; min-width: 0; position: relative; }
+.topbar { flex-wrap: nowrap; min-width: 0; }
+.top-actions { flex: none; }
+.room { min-width: 0; flex: 1; }
+.room-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#room-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp {
+  max-width: 52px; overflow: hidden; white-space: nowrap; flex: none;
+  background: none; border: none; padding: 0; text-align: left;
+  font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: 0.3px;
+  color: var(--accent); opacity: 0.85; transition: max-width 0.35s ease, opacity 0.2s;
+}
+.fp.open {
+  /* Expanded, the chip floats over the status text instead of pushing the header
+     sideways on a narrow phone. */
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  max-width: 220px; opacity: 1; z-index: 3;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 7px;
+  padding: 2px 7px; font-size: 10.5px;
+}
+.room-text strong { font-size: 14.5px; font-weight: 600; letter-spacing: -0.1px; }
+#room-sub { font-size: 11.5px; color: var(--muted-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-actions { display: flex; gap: 6px; flex: none; }
+.icon-btn { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 11px; color: var(--muted); transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.icon-btn svg { width: 19px; height: 19px; }
+.icon-btn:hover { background: var(--panel-2); color: var(--text); border-color: var(--line); }
+.icon-btn.active { color: var(--accent); border-color: rgba(79, 209, 197, 0.4); background: rgba(79, 209, 197, 0.08); }
+.icon-btn.recording { color: var(--danger); border-color: rgba(240, 115, 107, 0.5); background: rgba(240, 115, 107, 0.1); animation: blink 1.1s infinite; }
+.callui {
+  position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column;
+  max-height: 100dvh; overflow: hidden;
+  background: radial-gradient(1100px 700px at 50% -10%, rgba(79, 209, 197, 0.06), transparent 60%), #06080c;
+  padding-top: env(safe-area-inset-top);
+}
+.call-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 4px; }
+.call-title { flex: 1; font-size: 13.5px; font-weight: 600; letter-spacing: -0.1px; color: var(--text); }
+.call-timer { font-size: 12.5px; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+
+.call-stage {
+  flex: 1; min-height: 0; display: grid; gap: 10px; padding: 12px;
+  justify-content: center; align-content: center; justify-items: stretch; align-items: stretch;
+  overflow: hidden;
+}
+.tile {
+  position: relative; min-width: 0; min-height: 0; overflow: hidden;
+  background: #0c1017; border: 1px solid #1e2533;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.call-stage.video-mode .tile { border-radius: 16px; }
+.call-stage.video-mode .tile video { width: 100%; height: 100%; object-fit: cover; display: block; background: #0a0d13; }
+.call-stage.audio-mode .tile {
+  border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 32%, #1d2432, #0e121a 72%);
+  border-color: #232b3a;
+}
+.call-stage.audio-mode .tile video { display: none; }
+.tile.me { border-color: rgba(79, 209, 197, 0.32); }
+
+.tile .num { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+.call-stage.audio-mode .tile .num { font-size: clamp(20px, 12vmin, 40px); }
+.call-stage.video-mode .tile .num {
+  position: absolute; left: 10px; top: 10px; font-size: 11px; font-weight: 600; padding: 2px 9px;
+  border-radius: 20px; background: rgba(6, 8, 12, 0.6); backdrop-filter: blur(6px); letter-spacing: 0;
+}
+.tile .you {
+  position: absolute; left: 0; right: 0; bottom: 8px; text-align: center;
+  font-size: 10px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted-2);
+}
+.call-stage.video-mode .tile .you { left: 10px; right: auto; bottom: 10px; text-align: left; }
+
+/* In a video call, someone without a camera gets the logo and their number,
+   centred, instead of a black rectangle. */
+.tile-avatar {
+  display: none; position: absolute; inset: 0; place-items: center;
+  color: #ffffff; pointer-events: none;
+}
+.tile-avatar svg { width: 38%; height: 38%; opacity: 0.22; }
+.call-stage.video-mode .tile.no-video { background: #0e121a; }
+.call-stage.video-mode .tile.no-video video { visibility: hidden; }
+.call-stage.video-mode .tile.no-video .tile-avatar { display: grid; }
+.call-stage.video-mode .tile.no-video .num {
+  left: 50%; transform: translateX(-50%); top: 10px; font-size: 12px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tile .ring {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  border: 2px solid transparent; transition: border-color 0.1s, box-shadow 0.1s;
+}
+.tile.speaking .ring {
+  border-color: rgba(79, 209, 197, calc(0.4 + var(--lvl, 0) * 0.6));
+  box-shadow: 0 0 0 calc(var(--lvl, 0) * 8px) rgba(79, 209, 197, 0.09), inset 0 0 26px rgba(79, 209, 197, 0.09);
+}
+.call-stage.audio-mode .tile.speaking { animation: vibrate 0.22s linear infinite; }
+@keyframes vibrate {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(1px, -1px); }
+  50% { transform: translate(-1px, 1px); }
+  75% { transform: translate(1px, 1px); }
+}
+
+.tile-mic {
+  position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; color: var(--text);
+  background: rgba(6, 8, 12, 0.62); border: 1px solid rgba(255, 255, 255, 0.13); backdrop-filter: blur(6px);
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.tile-mic svg { width: 14px; height: 14px; }
+.call-stage.audio-mode .tile-mic { right: 50%; bottom: 10px; transform: translateX(50%); width: 28px; height: 28px; }
+.tile.silenced .tile-mic { color: var(--danger); border-color: rgba(240, 115, 107, 0.5); background: rgba(240, 115, 107, 0.18); }
+.tile.silenced video { opacity: 0.5; }
+
+.call-hint { display: flex; justify-content: center; gap: 8px; padding: 4px 16px 10px; }
+.join-btn {
+  padding: 11px 20px; border-radius: 22px; font-size: 13.5px; font-weight: 600;
+  background: linear-gradient(180deg, #5fe0d2, #3cbdb1); color: var(--accent-ink); border: none;
+}
+.join-btn.ghost { background: #1b2130; color: var(--text); border: 1px solid var(--line); }
+
+.call-foot { display: flex; justify-content: center; gap: 16px; padding: 8px 16px calc(env(safe-area-inset-bottom) + 18px); }
+.round {
+  width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: #171d29; border: 1px solid #232b3a; color: var(--text);
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+}
+.round svg { width: 22px; height: 22px; }
+.round:active { transform: scale(0.94); }
+.round.off { background: rgba(240, 115, 107, 0.15); border-color: rgba(240, 115, 107, 0.4); color: var(--danger); }
+.round.danger { background: #d33a35; border-color: #d33a35; color: #fff; }
+.round.hidden { display: none !important; }
+
+@media (max-width: 400px) {
+  .call-stage { gap: 8px; padding: 8px; }
+  .round { width: 50px; height: 50px; }
+  .round svg { width: 20px; height: 20px; }
+}
+.log { flex: 1; overflow-y: auto; padding: 16px 14px 6px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; scrollbar-color: #2a3243 transparent; overscroll-behavior: contain; }
+.log::-webkit-scrollbar { width: 8px; }
+.log::-webkit-scrollbar-thumb { background: #2a3243; border-radius: 8px; }
+.msg { max-width: min(78%, 520px); padding: 9px 13px 7px; border-radius: 15px; background: var(--panel); border: 1px solid var(--line-soft); word-break: break-word; overflow-wrap: anywhere; animation: rise 0.18s var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+.msg.mine { align-self: flex-end; background: linear-gradient(180deg, var(--mine-a), var(--mine-b)); border-color: rgba(79, 209, 197, 0.22); border-bottom-right-radius: 5px; }
+.msg.theirs { border-bottom-left-radius: 5px; }
+.msg .body { white-space: pre-wrap; font-size: 14.5px; line-height: 1.45; }
+.msg .who { font-size: 10px; font-weight: 600; color: var(--accent); opacity: 0.75; margin-bottom: 3px; letter-spacing: 0.3px; }
+.msg .meta { display: flex; align-items: center; gap: 6px; justify-content: flex-end; margin-top: 3px; font-size: 10.5px; color: rgba(233, 237, 245, 0.45); font-variant-numeric: tabular-nums; }
+.msg.mine .meta { color: rgba(4, 35, 31, 0.55); }
+.msg .lock { width: 10px; height: 10px; opacity: 0.8; }
+.msg.voice { padding: 10px 13px; }
+.msg audio { display: block; width: 240px; max-width: 100%; height: 34px; filter: invert(0.92) hue-rotate(140deg) saturate(0.6); }
+.msg img.photo { display: block; max-width: 240px; width: 100%; border-radius: 10px; margin: 2px 0 4px; cursor: pointer; }
+.filecard { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.filecard .ficon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.07); flex: none; }
+.filecard .ficon svg { width: 17px; height: 17px; }
+.filecard .ftext { min-width: 0; }
+.filecard .fname { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.filecard .fmeta { font-size: 10.5px; color: rgba(233, 237, 245, 0.5); margin-top: 1px; }
+.msg.mine .filecard .fmeta { color: rgba(4, 35, 31, 0.55); }
+.filecard a { color: inherit; text-decoration: none; }
+.filecard .bar { height: 3px; background: rgba(255, 255, 255, 0.14); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.filecard .bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.15s; }
+.msg.voice .label { font-size: 11.5px; color: rgba(233, 237, 245, 0.6); margin-bottom: 5px; }
+.msg.mine.voice .label { color: rgba(4, 35, 31, 0.65); }
+.sys {
+  align-self: center; font-size: 10px; letter-spacing: 0.2px; color: #5d6675;
+  background: none; border: none; padding: 2px 10px; max-width: 90%; text-align: center;
+  transition: opacity 0.35s;
+}
+.sys.gone { opacity: 0; }
+.typing { height: 20px; padding: 0 18px; font-size: 11.5px; color: var(--muted-2); }
+.viewer {
+  position: fixed; inset: 0; z-index: 80; background: rgba(3, 5, 9, 0.97);
+  display: grid; place-items: center; overflow: hidden;
+  touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.viewer img {
+  max-width: 100vw; max-height: 100vh; width: auto; height: auto;
+  object-fit: contain; transform-origin: center center;
+  will-change: transform; transition: transform 0.1s ease-out;
+}
+.viewer.zoomed img { transition: none; }
+.viewer-bar {
+  position: absolute; bottom: calc(env(safe-area-inset-bottom) + 18px);
+  display: flex; gap: 10px; opacity: 0; transition: opacity 0.18s; pointer-events: none;
+}
+.viewer.show-bar .viewer-bar { opacity: 1; pointer-events: auto; }
+.viewer-bar button {
+  border: 1px solid var(--line); background: rgba(18, 22, 30, 0.9); color: var(--text);
+  border-radius: 11px; padding: 10px 18px; font-size: 13.5px;
+}
+.call-invite {
+  display: flex; align-items: center; gap: 10px; margin: 0 12px 8px; flex-wrap: wrap;
+  padding: 9px 12px; border-radius: 12px; background: rgba(79, 209, 197, 0.1);
+  border: 1px solid rgba(79, 209, 197, 0.35); font-size: 12.5px; color: var(--text);
+}
+.call-invite #call-invite-text { flex: 1; }
+.call-invite button {
+  background: var(--accent); color: var(--accent-ink); border: none; border-radius: 9px;
+  padding: 7px 14px; font-size: 12.5px; font-weight: 650;
+}
+.composer { display: flex; align-items: center; gap: 8px; padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid var(--line-soft); background: var(--bg-soft); }
+.composer input { flex: 1; min-width: 0; border-radius: 22px; padding: 12px 16px; background: #0d1017; }
+.btn-send { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: none; border-radius: 50%; background: linear-gradient(180deg, #5fe0d2, #3cbdb1); color: var(--accent-ink); transition: filter 0.15s, transform 0.06s; }
+.btn-send svg { width: 19px; height: 19px; transform: translateX(-1px); }
+.btn-send:hover { filter: brightness(1.06); }
+.btn-send:active { transform: scale(0.96); }
+
+/* --------------------------------------------------------------- waiting */
+.waitpanel { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: calc(env(safe-area-inset-top) + 64px) 16px calc(env(safe-area-inset-bottom) + 76px); background: rgba(10, 12, 17, 0.94); backdrop-filter: blur(4px); overflow-y: auto; }
+.wait-card { width: 100%; max-width: 380px; background: linear-gradient(180deg, var(--panel), var(--bg-soft)); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 20px; text-align: center; box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.95); }
+.orbit { width: 46px; height: 46px; margin: 2px auto 16px; position: relative; }
+.orbit span { position: absolute; inset: 0; border: 2px solid rgba(79, 209, 197, 0.18); border-top-color: var(--accent); border-radius: 50%; animation: spin 1.1s linear infinite; }
+.orbit.error span { border-top-color: var(--danger); animation: none; }
+.wait-card h2 { margin: 0 0 6px; font-size: 16.5px; font-weight: 620; letter-spacing: -0.2px; }
+.wait-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.55; }
+.fp-chip { display: inline-block; margin-top: 14px; padding: 6px 12px; border-radius: 8px; background: #0d1017; border: 1px solid var(--line); color: var(--accent); font-family: ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 1px; }
+.wait-actions { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.btn-mini { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 11px 14px; font-size: 13px; transition: border-color 0.15s, background 0.15s; }
+.btn-mini:hover { border-color: #303849; background: #1e2431; }
+.wait-foot { margin-top: 14px; font-size: 11px; color: var(--muted-2); line-height: 1.5; word-break: break-word; }
+.link-btn {
+  display: block; width: 100%; margin: 8px auto 0; padding: 6px; background: none; border: none;
+  color: var(--muted-2); font-size: 11.5px; text-decoration: underline; text-underline-offset: 3px;
+}
+.link-btn:hover { color: var(--muted); }
+.rtc-help { margin-top: 12px; text-align: left; border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.rtc-help summary { cursor: pointer; font-size: 12px; color: var(--muted-2); list-style: none; }
+.rtc-help summary::-webkit-details-marker { display: none; }
+.rtc-help summary:hover { color: var(--muted); }
+.rtc-help ul { margin: 8px 0 0; padding-left: 16px; font-size: 11.5px; color: var(--muted); }
+.rtc-help li { margin: 6px 0; line-height: 1.5; }
+.rtc-help strong { color: var(--text); font-weight: 600; }
+.rtc-help em { color: var(--text); font-style: normal; }
+
+/* --------------------------------------------------------------- layout */
+@media (min-width: 860px) {
+  body { padding: 22px; align-items: center; }
+  #unlock { padding: 24px; }
+  .app-shell { flex: none; width: 100%; max-width: 780px; height: min(880px, calc(100dvh - 44px)); margin: auto; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.95); }
+  .topbar { padding-top: 13px; padding-bottom: 13px; }
+  .log { padding: 20px 20px 8px; }
+  .composer { padding: 12px 16px 14px; }
+  .msg { max-width: 70%; }
+  .waitpanel { border-radius: 20px; }
+}
+@media (max-width: 380px) { .msg { max-width: 86%; } .msg audio { width: 200px; } }
+
+/* Small phones: tighter chrome, so nothing is pushed off the screen. */
+@media (max-width: 360px) {
+  .topbar { padding-left: 10px; padding-right: 10px; gap: 8px; }
+  .top-actions { gap: 2px; }
+  .icon-btn { width: 34px; height: 34px; }
+  .log { padding: 12px 10px 4px; }
+  .composer { padding: 8px 8px calc(env(safe-area-inset-bottom) + 8px); }
+  .msg { max-width: 90%; }
+  .call-invite { margin: 0 8px 6px; padding: 8px 10px; font-size: 12px; }
+  .unlock-form { max-width: 100%; }
+  #unlock { padding-left: 14px; padding-right: 14px; }
+}
+
+/* Short screens, including a phone held sideways. */
+@media (max-height: 620px) {
+  .topbar { padding-top: calc(env(safe-area-inset-top) + 6px); padding-bottom: 6px; }
+  .log { padding-top: 10px; }
+  .composer { padding-top: 6px; padding-bottom: calc(env(safe-area-inset-bottom) + 6px); }
+  .round { width: 46px; height: 46px; }
+  .call-head { padding: 8px 14px 2px; }
+  .wait-card { padding: 16px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px); transform: translateX(-50%) translateY(6px); background: #1c2231; border: 1px solid var(--line); color: var(--text); padding: 10px 16px; border-radius: 11px; font-size: 13px; max-width: min(92vw, 420px); text-align: center; z-index: 50; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.9); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ================================================================ unlock -->
+<section id="unlock" class="screen">
+  <header class="brand-bar">
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="currentColor"><path d="M49 19 L64 27 L48 31 Z"/><circle cx="44" cy="25" r="8"/><path d="M46 33 C42 42 34 49 24 53 L8 60 L24 58 C36 53 44 44 48 34 Z"/><path d="M40 22 C34 14 26 9 16 6 L22 14 L10 10 L18 19 L6 17 C14 26 27 31 39 31 Z"/></svg></div>
+    <div class="brand-name">xline</div>
+  </header>
+
+  <div class="unlock-body">
+    <form id="unlock-form" class="unlock-form" autocomplete="off">
+      <div class="key-field">
+        <input id="key" type="password" name="key" spellcheck="false" autocapitalize="off" autocorrect="off"
+               placeholder="Key" aria-label="Key">
+        <button id="peek" type="button" class="peek" aria-label="Show key">Show</button>
+      </div>
+      <div class="strength" aria-hidden="true"><i id="strength-bar"></i></div>
+      <button id="enter" class="btn-enter" type="submit">
+        <span id="enter-label">Enter</span><span class="spinner hidden" id="spinner" aria-hidden="true"></span>
+      </button>
+      <p class="status" id="unlock-status" role="status"></p>
+    </form>
+  </div>
+
+  <footer class="unlock-foot">
+    <div class="foot-icons">
+    <button id="btn-advanced" class="plain-icon" type="button" aria-label="Advanced" title="Advanced">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.4" fill="var(--bg)"/>
+        <line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.4" fill="var(--bg)"/>
+      </svg>
+    </button>
+    <button id="btn-lang" class="plain-icon" type="button" aria-label="Language" title="Language">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 4 5.6 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.6-4-9s1.4-6.4 4-9z"/>
+      </svg>
+    </button>
+    </div>
+    <span class="build" id="build"></span>
+  </footer>
+</section>
+
+<div id="adv-modal" class="overlay hidden">
+  <div class="sheet">
+    <h2 id="adv-title">Advanced</h2>
+    <label for="broker" id="adv-server-label">Signaling server</label>
+    <input id="broker" type="text" spellcheck="false" autocapitalize="off" placeholder="wss://broker.hivemq.com:8884/mqtt">
+    <label class="check">
+      <input id="turn" type="checkbox" checked>
+      <span id="adv-relay-label">Allow a relay when a direct connection is impossible</span>
+    </label>
+    <label for="custom-ice" id="adv-ice-label">Extra connection servers</label>
+    <textarea id="custom-ice" rows="3" spellcheck="false"
+      placeholder="stun:stun.example.org:3478&#10;turn:turn.example.org:3478|user|password"></textarea>
+    <p class="hint" id="adv-ice-hint" style="margin:-6px 0 14px">One per line. A relay makes calls work between two mobile networks.</p>
+    <button id="btn-diagrun" class="btn-secondary" type="button" style="margin-bottom:14px">Run diagnostics</button>
+    <pre id="diag-out" class="diag-out"></pre>
+    <button id="adv-close" class="btn-secondary" type="button">Done</button>
+  </div>
+</div>
+
+<div id="viewer" class="viewer hidden">
+  <img id="viewer-img" alt="">
+  <div class="viewer-bar">
+    <button id="viewer-save" type="button">Save</button>
+    <button id="viewer-close" type="button">Close</button>
+  </div>
+</div>
+
+<div id="people-modal" class="overlay hidden">
+  <div class="sheet">
+    <h2 id="people-title">People</h2>
+    <div class="members" id="people-list"></div>
+    <button id="people-close" class="btn-secondary" type="button">Done</button>
+  </div>
+</div>
+
+<div id="lang-modal" class="overlay hidden">
+  <div class="sheet lang-sheet">
+    <h2 id="lang-title">Language</h2>
+    <div id="lang-list" class="lang-list"></div>
+    <button id="lang-close" class="btn-secondary" type="button">Cancel</button>
+  </div>
+</div>
+
+<!-- ================================================================== chat -->
+<section id="chat" class="screen hidden">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="room">
+        <span class="pulse" id="pulse" aria-hidden="true"></span>
+        <div class="room-text">
+          <strong id="room-name">Private room</strong>
+          <span class="room-meta">
+            <button id="fp-chip" class="fp" type="button" title="Tap to see the whole fingerprint">—</button>
+            <span id="room-sub">connecting…</span>
+          </span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="video" class="icon-btn" type="button" title="Start a video call" aria-label="Start a video call">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </button>
+        <button id="call" class="icon-btn" type="button" title="Start an audio call" aria-label="Start an audio call">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+        </button>
+        <button id="people" class="icon-btn" type="button" title="People in this room" aria-label="People in this room">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+        </button>
+        <button id="exit" class="icon-btn" type="button" title="Leave the room" aria-label="Leave the room">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="log" class="log" role="log" aria-live="polite"></main>
+
+    <div id="waitpanel" class="waitpanel">
+      <div class="wait-card">
+        <div class="orbit" id="orbit"><span></span></div>
+        <h2 id="wait-title">Connecting…</h2>
+        <p id="wait-text">Reaching the signaling server.</p>
+        <div class="fp-chip" id="wait-fp">&mdash;</div>
+        <div class="wait-actions hidden" id="wait-actions">
+          <button id="btn-change" class="btn-mini" type="button">Change server</button>
+        </div>
+        <p class="wait-foot" id="wait-foot"></p>
+        <button id="btn-diag" class="link-btn" type="button">Copy connection details</button>
+        <button id="btn-selftest" class="link-btn" type="button">Test this device</button>
+        <button id="btn-relaytest" class="link-btn" type="button">Test the relay</button>
+        <p class="wait-foot" id="selftest-out"></p>
+        <details class="rtc-help hidden" id="rtc-help">
+          <summary>How to turn WebRTC back on</summary>
+          <ul>
+            <li><strong>Host candidates that never connect (ice new):</strong> in Chrome or Edge open <em>chrome://flags/#enable-webrtc-hide-local-ips-with-mdns</em>, set it to <em>Disabled</em> and restart the browser. It hides your local address behind a name many networks cannot resolve.</li>
+            <li><strong>Browser extensions:</strong> turn off anything called WebRTC Leak Prevent, WebRTC Block, or a shield in uBlock / Privacy Badger, then reload.</li>
+            <li><strong>Brave:</strong> Settings → Shields → <em>WebRTC IP handling policy</em> → <em>Default</em>. "Disable non-proxied UDP" stops every connection.</li>
+            <li><strong>Firefox:</strong> open <em>about:config</em>, set <em>media.peerconnection.enabled</em> to <em>true</em>.</li>
+            <li><strong>VPN:</strong> turn off "WebRTC leak protection" / "block WebRTC" (NordVPN, ExpressVPN, Proton and others have one).</li>
+            <li><strong>Antivirus:</strong> Kaspersky, Avast and ESET can block WebRTC — look for a webcam/privacy shield setting.</li>
+            <li><strong>Work or school network:</strong> UDP may be blocked. A phone hotspot usually is not.</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+
+    <div id="typing" class="typing" aria-hidden="true"></div>
+
+    <div id="call-invite" class="call-invite hidden">
+      <span class="pulse on" aria-hidden="true"></span>
+      <span id="call-invite-text">Call in progress</span>
+      <button id="call-invite-join" type="button">Join</button>
+    </div>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <button id="attach" class="icon-btn" type="button" title="Send a photo or a file" aria-label="Send a photo or a file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <input id="file-input" type="file" multiple hidden>
+      <button id="record" class="icon-btn" type="button" title="Record a voice note" aria-label="Record a voice note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+      </button>
+      <input id="message" type="text" placeholder="Message" autocomplete="off" enterkeyhint="send" aria-label="Message">
+      <button id="send" class="btn-send" type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </form>
+  </div>
+</section>
+
+<div id="callui" class="callui hidden">
+  <header class="call-head">
+    <span class="call-title" id="call-title">Call</span>
+    <span class="call-timer" id="call-timer">00:00</span>
+    <button id="call-min" class="icon-btn" type="button" title="Back to the chat" aria-label="Back to the chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+  </header>
+
+  <div id="call-stage" class="call-stage audio-mode"></div>
+
+  <div id="call-hint" class="call-hint hidden">
+    <button id="call-join" class="join-btn" type="button">Join</button>
+    <button id="call-join-video" class="join-btn ghost" type="button">Join with camera</button>
+  </div>
+
+  <footer class="call-foot">
+    <button id="btn-mic" class="round" type="button" title="Mute my microphone" aria-label="Mute my microphone">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+    </button>
+    <button id="btn-cam" class="round" type="button" title="Turn my camera off" aria-label="Turn my camera off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+    </button>
+    <button id="btn-hang" class="round danger" type="button" title="Leave the call" aria-label="Leave the call">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+    </button>
+  </footer>
+</div>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+/* ==========================================================================
+ * xline — one file, no build step, no account.
+ *
+ *   crypto   key -> room id + room key + fingerprint, AES-GCM, ECDH pair keys
+ *   mqtt     a small MQTT 3.1.1 client, enough to publish and subscribe
+ *   engine   WebRTC; the broker only carries encrypted signaling
+ *   ui       screens and wiring
+ * ========================================================================== */
+(function () {
+  'use strict';
+  var PSC = (window.PSC = {});
+
+  /* ------------------------------------------------------------- 1. crypto */
+
+  var te = new TextEncoder();
+  var td = new TextDecoder();
+  var SALT = te.encode('ghostline|kdf|v1');
+  var ROUNDS = 600000;
+
+  function toB64(buf) {
+    var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    var s = '';
+    for (var i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function fromB64(str) {
+    var raw = atob(str);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function toHex(buf) {
+    var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    var s = '';
+    for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2);
+    return s;
+  }
+  function concat(a, b) {
+    var out = new Uint8Array(a.length + b.length);
+    out.set(a, 0);
+    out.set(b, a.length);
+    return out;
+  }
+  function rand(n) {
+    return crypto.getRandomValues(new Uint8Array(n));
+  }
+  function randId() {
+    return toHex(rand(6));
+  }
+
+  async function deriveSecret(secret) {
+    var base = await crypto.subtle.importKey('raw', te.encode(secret), 'PBKDF2', false, ['deriveBits']);
+    var bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: SALT, iterations: ROUNDS, hash: 'SHA-256' }, base, 256);
+    var master = await crypto.subtle.importKey('raw', bits, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    var roomId = toHex(new Uint8Array(await crypto.subtle.sign('HMAC', master, te.encode('room')))).slice(0, 32);
+    var keyBytes = new Uint8Array(await crypto.subtle.sign('HMAC', master, te.encode('key')));
+    var fpBytes = new Uint8Array(await crypto.subtle.sign('HMAC', master, te.encode('fp'))).slice(0, 8);
+    return {
+      roomId: roomId,
+      key: await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']),
+      fingerprint: toHex(fpBytes).toUpperCase().match(/.{4}/g).join('-')
+    };
+  }
+
+  async function seal(key, obj) {
+    var iv = rand(12);
+    var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, te.encode(JSON.stringify(obj)));
+    return toB64(concat(iv, new Uint8Array(ct)));
+  }
+  async function open(key, blob) {
+    var bytes = fromB64(blob);
+    var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12), tagLength: 128 }, key, bytes.subarray(12));
+    return JSON.parse(td.decode(pt));
+  }
+
+  async function newPairKeys() {
+    var pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+    return { privateKey: pair.privateKey, publicKey: new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)) };
+  }
+  async function pairKey(privateKey, theirPublic, roomId) {
+    var their = await crypto.subtle.importKey('raw', theirPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    var shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: their }, privateKey, 256);
+    var hkdf = await crypto.subtle.importKey('raw', shared, 'HKDF', false, ['deriveBits']);
+    var bits = await crypto.subtle.deriveBits(
+      { name: 'HKDF', hash: 'SHA-256', salt: te.encode(roomId), info: te.encode('ghostline|pair|v1') },
+      hkdf,
+      256
+    );
+    return crypto.subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  }
+
+  async function sealBytes(key, bytes) {
+    var iv = rand(12);
+    var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, bytes);
+    return concat(iv, new Uint8Array(ct));
+  }
+  async function openBytes(key, blob) {
+    var bytes = blob instanceof Uint8Array ? blob : new Uint8Array(blob);
+    var pt = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: bytes.subarray(0, 12), tagLength: 128 },
+      key,
+      bytes.subarray(12)
+    );
+    return new Uint8Array(pt);
+  }
+
+  PSC.crypto = {
+    deriveSecret: deriveSecret, seal: seal, open: open, sealBytes: sealBytes, openBytes: openBytes,
+    newPairKeys: newPairKeys, pairKey: pairKey, randId: randId
+  };
+
+  /* --------------------------------------------------------------- 2. mqtt */
+
+  // Minimal MQTT 3.1.1 over WebSocket: CONNECT, SUBSCRIBE, PUBLISH (QoS 0),
+  // PINGREQ. That is all the signaling needs, and it keeps this file small.
+  function Packet(type, flags) {
+    this.type = type;
+    this.flags = flags || 0;
+    this.body = [];
+  }
+  Packet.prototype.u8 = function (v) {
+    this.body.push(v & 0xff);
+    return this;
+  };
+  Packet.prototype.u16 = function (v) {
+    this.body.push((v >> 8) & 0xff, v & 0xff);
+    return this;
+  };
+  Packet.prototype.str = function (s) {
+    var b = te.encode(s);
+    this.u16(b.length);
+    for (var i = 0; i < b.length; i++) this.body.push(b[i]);
+    return this;
+  };
+  Packet.prototype.raw = function (bytes) {
+    for (var i = 0; i < bytes.length; i++) this.body.push(bytes[i] & 0xff);
+    return this;
+  };
+  Packet.prototype.build = function () {
+    var body = new Uint8Array(this.body);
+    var rl = [];
+    var n = body.length;
+    do {
+      var d = n % 128;
+      n = Math.floor(n / 128);
+      if (n > 0) d |= 0x80;
+      rl.push(d);
+    } while (n > 0);
+    var out = new Uint8Array(1 + rl.length + body.length);
+    out[0] = ((this.type & 0x0f) << 4) | (this.flags & 0x0f);
+    out.set(rl, 1);
+    out.set(body, 1 + rl.length);
+    return out;
+  };
+
+  function Mqtt(url) {
+    this.url = url;
+    this.clientId = 'gl' + Math.random().toString(16).slice(2, 12);
+    this.handlers = {};
+    this.buf = new Uint8Array(0);
+    this.packetId = 1;
+    this.subs = [];
+    this.connected = false;
+    this.ws = null;
+    this.alive = true;
+  }
+  Mqtt.prototype.on = function (ev, fn) {
+    (this.handlers[ev] = this.handlers[ev] || []).push(fn);
+    return this;
+  };
+  Mqtt.prototype.emit = function (ev) {
+    var args = [].slice.call(arguments, 1);
+    (this.handlers[ev] || []).forEach(function (fn) {
+      try { fn.apply(null, args); } catch (e) { console.error(e); }
+    });
+  };
+  Mqtt.prototype.open = function () {
+    var self = this;
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var ws;
+      try {
+        ws = new WebSocket(self.url, ['mqtt']);
+      } catch (e) {
+        return reject(new Error('That signaling address is not valid.'));
+      }
+      self.ws = ws;
+      ws.binaryType = 'arraybuffer';
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        try { ws.close(); } catch (e) {}
+        reject(new Error('No answer from the signaling server.'));
+      }, 8000);
+
+      ws.onopen = function () {
+        var p = new Packet(1, 0);
+        p.str('MQTT').u8(4).u8(2).u16(60).str(self.clientId);
+        try { ws.send(p.build()); } catch (e) {}
+      };
+      ws.onmessage = function (ev) {
+        self.onData(new Uint8Array(ev.data));
+      };
+      ws.onerror = function () {};
+      ws.onclose = function () {
+        clearTimeout(timer);
+        self.connected = false;
+        clearInterval(self._ka);
+        if (!settled) {
+          settled = true;
+          reject(new Error('The signaling server refused the connection.'));
+        } else {
+          self.emit('close');
+        }
+      };
+      self._ready = function () {
+        clearTimeout(timer);
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      };
+    });
+  };
+  Mqtt.prototype.send = function (bytes) {
+    if (this.ws && this.ws.readyState === 1) {
+      try { this.ws.send(bytes); } catch (e) {}
+    }
+  };
+  Mqtt.prototype.subscribe = function (topic) {
+    this.subs.push(topic);
+    if (!this.connected) return;
+    var p = new Packet(8, 2);
+    p.u16(this.packetId++);
+    p.str(topic).u8(0);
+    this.send(p.build());
+  };
+  Mqtt.prototype.publish = function (topic, text) {
+    if (!this.connected) return false;
+    var p = new Packet(3, 0);
+    p.str(topic).raw(te.encode(text));
+    this.send(p.build());
+    return true;
+  };
+  Mqtt.prototype.ping = function () {
+    this.send(new Packet(12, 0).build());
+  };
+  Mqtt.prototype.startKeepalive = function () {
+    var self = this;
+    clearInterval(this._ka);
+    // Without this the broker closes the connection after 1.5 x keepalive (90 s)
+    // and a waiting room goes silent for good.
+    this._ka = setInterval(function () {
+      if (self.connected) self.ping();
+    }, 40000);
+  };
+  Mqtt.prototype.close = function () {
+    this.alive = false;
+    clearInterval(this._ka);
+    if (this.connected) this.send(new Packet(14, 0).build());
+    try { if (this.ws) this.ws.close(); } catch (e) {}
+  };
+  Mqtt.prototype.onData = function (chunk) {
+    var all = new Uint8Array(this.buf.length + chunk.length);
+    all.set(this.buf);
+    all.set(chunk, this.buf.length);
+    this.buf = all;
+    for (;;) {
+      var p = this.nextPacket();
+      if (!p) break;
+      this.handle(p);
+    }
+  };
+  Mqtt.prototype.nextPacket = function () {
+    var b = this.buf;
+    if (b.length < 2) return null;
+    var i = 1;
+    var mult = 1;
+    var len = 0;
+    var byte;
+    do {
+      if (i >= b.length) return null;
+      byte = b[i++];
+      len += (byte & 0x7f) * mult;
+      mult *= 128;
+      if (mult > 128 * 128 * 128 * 128) return null;
+    } while (byte & 0x80);
+    if (b.length < i + len) return null;
+    var packet = { type: b[0] >> 4, flags: b[0] & 0x0f, body: b.subarray(i, i + len) };
+    this.buf = b.slice(i + len);
+    return packet;
+  };
+  Mqtt.prototype.handle = function (p) {
+    var self = this;
+    if (p.type === 2) {
+      if (p.body[1] !== 0) {
+        this.emit('refused', p.body[1]);
+        try { this.ws.close(); } catch (e) {}
+        return;
+      }
+      this.connected = true;
+      this.startKeepalive();
+      if (this._ready) this._ready();
+      this.subs.forEach(function (t) {
+        var s = new Packet(8, 2);
+        s.u16(self.packetId++);
+        s.str(t).u8(0);
+        self.send(s.build());
+      });
+      this.emit('connect');
+      return;
+    }
+    if (p.type === 3) {
+      var body = p.body;
+      var tl = (body[0] << 8) | body[1];
+      var topic = td.decode(body.subarray(2, 2 + tl));
+      var rest = 2 + tl;
+      var qos = (p.flags >> 1) & 3;
+      if (qos > 0) rest += 2;
+      this.emit('message', topic, td.decode(body.subarray(rest)));
+      return;
+    }
+    if (p.type === 13) this.alive = true;
+  };
+
+  PSC.Mqtt = Mqtt;
+
+  /* ------------------------------------------------------------- 3. engine */
+
+  // 443 first: almost every network lets it through. The others are fallbacks.
+  function parseIceLines(text) {
+    var out = [];
+    String(text || '').split('\n').forEach(function (line) {
+      var bits = line.trim().split('|');
+      if (!bits[0]) return;
+      var entry = { urls: bits[0].trim() };
+      if (bits[1]) entry.username = bits[1].trim();
+      if (bits[2]) entry.credential = bits[2].trim();
+      // A turn/turns server without a username and password makes the browser
+      // throw and would take the whole room down with it, so skip it.
+      if (/^turns?:/i.test(entry.urls) && (!entry.username || !entry.credential)) return;
+      out.push(entry);
+    });
+    return out;
+  }
+
+  function iceServersFor(useStun, useTurn) {
+    var list = useStun ? STUN.slice() : [];
+    if (useTurn) list = list.concat(TURN);
+    return list;
+  }
+
+  // Raced in parallel: the first one that answers is used, so one dead public
+  // server costs nothing.
+  var BROKERS = [
+    'wss://mqtt.eclipseprojects.io:443/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt',
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://test.mosquitto.org:8081/mqtt'
+  ];
+  var STUN = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' }
+  ];
+  // A relay is the difference between "never connects" and "connects anyway" on
+  // networks that block direct paths. It only ever forwards sealed packets, so it
+  // cannot read anything. Free public TURN, no account.
+  // Public TURN servers, tried in this order. The TCP/443 ones matter most: a
+  // network that blocks UDP still usually lets TCP 443 out, and that is the
+  // difference between "no connection" and "a call that works".
+  var TURN = [
+    { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:turn.anyfirewall.com:443?transport=tcp', username: 'webrtc', credential: 'webrtc' },
+    { urls: 'turn:turn.anyfirewall.com:3478', username: 'webrtc', credential: 'webrtc' },
+    { urls: 'turn:freeturn.net:3478', username: 'free', credential: 'free' },
+    { urls: 'turns:freeturn.net:5349', username: 'free', credential: 'free' }
+  ];
+  var TOPIC = 'ghostline/v1/';
+
+  function Engine(opts) {
+    opts = opts || {};
+    this.useStun = opts.useStun !== false;
+    this.useTurn = opts.useTurn !== false;
+    this.iceServers = opts.iceServers || null;
+    this.peers = new Map();
+    this.handlers = {};
+    this.secret = null;
+    this.mq = null;
+    this.selfId = randId();
+    this.hellos = new Map();
+    this.incoming = new Map();
+    this.seats = new Map();   // peer id -> seat number, fixed for the life of the room
+    this.seatNext = 0;
+    this.myNum = null;
+  }
+
+  Engine.prototype.on = function (ev, fn) {
+    (this.handlers[ev] = this.handlers[ev] || []).push(fn);
+    return this;
+  };
+  Engine.prototype.emit = function (ev) {
+    var args = [].slice.call(arguments, 1);
+    (this.handlers[ev] || []).forEach(function (fn) {
+      try { fn.apply(null, args); } catch (e) { console.error(e); }
+    });
+  };
+  Engine.prototype.openPeerIds = function () {
+    var out = [];
+    this.peers.forEach(function (p) { if (p.open) out.push(p.id); });
+    return out;
+  };
+  Engine.prototype.topic = function () {
+    return TOPIC + (this.secret ? this.secret.roomId : 'closed');
+  };
+
+  /* ---- signaling ---- */
+
+  // Open every broker at once and take the first that answers: one dead or
+  // blocked server should cost nothing.
+  function raceBrokers(urls) {
+    return new Promise(function (resolve, reject) {
+      var pending = urls.length;
+      var done = false;
+      urls.forEach(function (url) {
+        var mq = new Mqtt(url);
+        mq.open().then(function () {
+          if (done) {
+            mq.close();
+            return;
+          }
+          done = true;
+          resolve(mq);
+        }).catch(function () {
+          if (done) return;
+          if (--pending === 0) reject(new Error('No signaling server answered.'));
+        });
+      });
+    });
+  }
+
+  Engine.prototype.connect = async function (secret, brokers, passphrase) {
+    this.secret = secret;
+    if (passphrase) this.passphrase = passphrase;
+    var list = brokers && brokers.length ? brokers : BROKERS;
+    this.brokerUrls = list;
+    var mq = await raceBrokers(list);
+    this.mq = mq;
+    var self = this;
+    mq.on('message', function (topic, text) { self.onMqtt(text); });
+    mq.on('close', function () { if (!self.rotating) self.emit('signal-closed'); });
+    mq.subscribe(this.topic());
+    this.startAnnouncing();
+    this.startWatchdog();
+    this.startSignalWatch();
+    this.startPeerHunt();
+    this._connectedAt = Date.now();
+    this.emit('signal-open', mq.url);
+    return mq.url;
+  };
+
+  // Announce, then keep announcing. Two people opening the app at the same moment
+  // can both publish before either subscription is live; repeating the hello is
+  // what makes them find each other anyway.
+  // Seat 0 goes to whoever is in the room first, then 1, 2, 3... A number is
+  // never handed out twice while the room lives, and never changes when someone
+  // leaves: the gap simply stays empty.
+  Engine.prototype.assignSeat = function () {
+    if (this.myNum != null) return this.myNum;
+    // Always above every seat we have heard of, so a number is never handed out twice.
+    var top = -1;
+    this.seats.forEach(function (v) { if (v > top) top = v; });
+    if (top >= this.seatNext) this.seatNext = top + 1;
+    // Somebody who was here before and comes back keeps the number they had, as
+    // long as nobody else is holding it. An empty room starts fresh at 0.
+    var want = this.preferredSeat;
+    var self = this;
+    var free = typeof want === 'number' && want >= 0 && this.seats.size > 0;
+    if (free) {
+      this.seats.forEach(function (v, id) {
+        if (v === want && id !== self.selfId) free = false;
+      });
+    }
+    if (free) {
+      this.myNum = want;
+      if (this.seatNext <= want) this.seatNext = want + 1;
+    } else {
+      this.myNum = this.seatNext++;
+    }
+    this.seats.set(this.selfId, this.myNum);
+    this.emit('seat', this.myNum);
+    return this.myNum;
+  };
+  Engine.prototype.seatOf = function (id) {
+    return this.seats.has(id) ? this.seats.get(id) : null;
+  };
+  Engine.prototype.onSeatInfo = function (id, n, nx) {
+    if (typeof nx === 'number' && isFinite(nx) && nx > this.seatNext) this.seatNext = nx;
+    if (typeof n === 'number' && isFinite(n) && n >= 0) {
+      this.seats.set(id, n);
+      if (n >= this.seatNext) this.seatNext = n + 1;
+      if (this.myNum == null) {
+        this.assignSeat();
+        this.announce(); // tell the room which seat I took
+      }
+      else if (n === this.myNum && id < this.selfId) {
+        // two people arrived at once and picked the same seat: the lower id keeps it
+        this.myNum = null;
+        this.assignSeat();
+        this.announce();
+      }
+    } else if (this.myNum == null) {
+      // They have no seat yet either: I am the one already in the room, so I take
+      // the first free one and my reply will tell them where they stand.
+      this.assignSeat();
+    }
+  };
+
+  Engine.prototype.announce = function () {
+    this.publish({ f: this.selfId, to: '*', p: 'hi', n: this.myNum, nx: this.seatNext });
+  };
+  Engine.prototype.startAnnouncing = function () {
+    var self = this;
+    clearInterval(this._announce);
+    this.announce();
+    [800, 2000, 4000, 8000, 12000].forEach(function (ms) {
+      setTimeout(function () { if (self.mq) self.announce(); }, ms);
+    });
+    // Keep saying hello while the room is quiet, so two people who open the app
+    // at different times always find each other.
+    this._announce = setInterval(function () {
+      if (self.mq) self.announce();
+    }, 7000);
+  };
+
+  // If an offer never made it across, try again instead of sitting there.
+  // Keep the signaling connection alive without waiting for a close event: if the
+  // socket is not open, reconnect and announce again. Every couple of seconds,
+  // for as long as the app is in the room.
+  // If nobody shows up on this broker, try the others: a connection can be open
+  // and still not deliver messages.
+  Engine.prototype.startPeerHunt = function () {
+    var self = this;
+    clearInterval(this._hunt);
+    this._hunt = setInterval(function () {
+      if (!self.secret || self.rotating || self._sigBusy) return;
+      if (self.livePeerIds().length) return;          // we have company
+      if (!self.mq || !self.mq.connected) return;      // the signal watch owns this
+      if (Date.now() - (self._connectedAt || 0) < 8000) return;
+      if (Date.now() - (self._lastHunt || 0) < 12000) return;
+      self._lastHunt = Date.now();
+      self.emit('hunting');
+      try { self.mq.close(); } catch (e) {}
+      self.mq = null;
+      self.reconnectSignal();
+    }, 3000);
+  };
+
+  Engine.prototype.startSignalWatch = function () {
+    var self = this;
+    clearInterval(this._sig);
+    this._sig = setInterval(function () {
+      if (self.rotating) return;
+      var live = self.mq && self.mq.connected && self.mq.ws && self.mq.ws.readyState === 1;
+      if (live) return;
+      if (Date.now() - (self._lastSigTry || 0) < 1200) return;
+      self._lastSigTry = Date.now();
+      self.reconnectSignal();
+    }, 2000);
+  };
+
+  Engine.prototype.reconnectSignal = async function () {
+    var self = this;
+    if (this._sigBusy || !this.secret) return;
+    this._sigBusy = true;
+    try {
+      var mq = await raceBrokers(this.brokerUrls || BROKERS);
+      this.mq = mq;
+      mq.on('message', function (topic, text) { self.onMqtt(text); });
+      mq.on('close', function () { if (!self.rotating) self.emit('signal-closed'); });
+      mq.subscribe(this.topic());
+      this.startAnnouncing();
+      this.emit('signal-open', mq.url);
+    } catch (e) {
+      // nothing reachable this time: the watch tries again in two seconds
+    } finally {
+      this._sigBusy = false;
+    }
+  };
+
+  Engine.prototype.startWatchdog = function () {
+    var self = this;
+    clearInterval(this._wd);
+    this._wd = setInterval(function () {
+      self.peers.forEach(function (p) {
+        if (p.open || p.polite) return;
+        var pc = p.pc;
+        if (pc.remoteDescription) return;
+        if (pc.signalingState === 'have-local-offer') {
+          if (Date.now() - (p.lastTry || 0) < 8000) return;
+          p.lastTry = Date.now();
+          pc.setLocalDescription({ type: 'rollback' }).then(function () {
+            self.renegotiate(p);
+          }).catch(function () {});
+          return;
+        }
+        if (pc.signalingState !== 'stable') return;
+        if (Date.now() - (p.lastTry || 0) < 6000) return;
+        p.lastTry = Date.now();
+        self.renegotiate(p);
+      });
+    }, 4000);
+  };
+
+  Engine.prototype.publish = function (obj) {
+    if (!this.mq || !this.secret) return;
+    this.mq.publish(this.topic(), JSON.stringify(obj));
+  };
+
+  Engine.prototype.onMqtt = function (text) {
+    var m;
+    try { m = JSON.parse(text); } catch (e) { return; }
+    if (!m || m.f === this.selfId) return;
+    if (m.to && m.to !== '*' && m.to !== this.selfId) return;
+    if (m.p === 'hi') {
+      this.onSeatInfo(m.f, m.n, m.nx);
+      // Answer a broadcast once, so both sides learn each other's id.
+      var last = this.hellos.get(m.f) || 0;
+      if (m.to === '*' && this.myNum != null && Date.now() - last > 8000) {
+        // Only somebody who already holds a seat answers a broadcast.
+        this.hellos.set(m.f, Date.now());
+        this.publish({ f: this.selfId, to: m.f, p: 'hi', n: this.myNum, nx: this.seatNext });
+      }
+      if (this.selfId < m.f) this.addPeer(m.f, true);
+      return;
+    }
+    if (m.p === 'bye') {
+      this.removePeer(m.f);
+      return;
+    }
+    if (m.d && m.k === 'msg') {
+      this.onRelayedPacket(m.f, m.d);
+      return;
+    }
+    if (m.d) this.onSignal(m.f, m.d);
+  };
+
+  // The direct link never came up, so the message travels through the broker —
+  // sealed with the room key exactly like everything else.
+  Engine.prototype.onRelayedPacket = async function (from, blob) {
+    var obj;
+    try {
+      obj = await open(this.secret.key, blob);
+    } catch (e) {
+      return;
+    }
+    obj.from = from;
+    if (!this.alreadySeen(obj)) this.emit('packet', obj);
+  };
+
+  Engine.prototype.sendSignal = async function (peerId, payload) {
+    var sealed = await seal(this.secret.key, payload);
+    this.publish({ f: this.selfId, to: peerId, d: sealed, k: 'sig' });
+  };
+
+  Engine.prototype.onSignal = async function (from, blob) {
+    var msg;
+    try {
+      msg = await open(this.secret.key, blob);
+    } catch (e) {
+      return; // not someone who holds this key
+    }
+    var p = this.peers.get(from);
+    if (!p) {
+      if (msg.type === 'offer') p = this.addPeer(from, false);
+      else return;
+    }
+    await this.applySignal(p, msg);
+  };
+
+  // Offers, answers and candidates are applied strictly one at a time per peer.
+  // Two answers arriving together used to both pass the state check and the
+  // second one threw, which is the "sometimes it connects, sometimes not" bug.
+  Engine.prototype.applySignal = function (p, msg) {
+    var self = this;
+    return this.runOp(p, function () { return self.applySignalNow(p, msg); });
+  };
+
+  // The single place where an offer or answer is applied, whoever sent it and
+  // however it arrived. Same rules everywhere: the polite side rolls back, the
+  // impolite side ignores a colliding offer.
+  Engine.prototype.applySignalNow = async function (p, msg) {
+    var self = this;
+    var pc = p.pc;
+    try {
+      if (msg.type === 'offer' || msg.type === 'answer') {
+        // A late answer to an offer we already replaced is simply stale.
+        // A late answer to an offer we already replaced is simply stale. The two
+        // sides have different ICE credentials by design, so the only reliable
+        // test is the state machine — which the per-peer queue keeps honest.
+        if (msg.type === 'answer' && pc.signalingState !== 'have-local-offer') return;
+        var collision = msg.type === 'offer' && (p.makingOffer || pc.signalingState !== 'stable');
+        p.ignoreOffer = p.polite && collision;
+        if (p.ignoreOffer) return;
+        if (collision) await pc.setLocalDescription({ type: 'rollback' });
+        if (pc.signalingState === 'closed') return;
+        await pc.setRemoteDescription({ type: msg.type, sdp: msg.sdp });
+        // Candidates can arrive before the description they belong to; hold them
+        // until there is something to add them to.
+        if (p.queuedCandidates && p.queuedCandidates.length) {
+          var queued = p.queuedCandidates.splice(0);
+          for (var qi = 0; qi < queued.length; qi++) {
+            try { await pc.addIceCandidate(queued[qi]); } catch (e) {}
+          }
+        }
+        // A track added while we were busy could not be sent: try again now that
+        // the exchange is finished.
+        if (p.again) {
+          p.again = false;
+          this.negotiate(p);
+        }
+        if (msg.type === 'offer') {
+          await pc.setLocalDescription();
+          var answer = { type: 'answer', sdp: pc.localDescription.sdp };
+          if (p.open) await self.sendCtl(p, { t: 'sdp', kind: 'answer', sdp: answer.sdp });
+          else await self.sendSignal(p.id, answer);
+        }
+      } else if (msg.type === 'candidate') {
+        if (!pc.remoteDescription) {
+          p.queuedCandidates.push(msg.candidate);
+          return;
+        }
+        try {
+          await pc.addIceCandidate(msg.candidate);
+        } catch (e) {
+          if (!p.ignoreOffer) console.warn('candidate rejected', e && e.message);
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  /* ---- peers ---- */
+
+  Engine.prototype.addPeer = function (id, dial) {
+    var self = this;
+    if (this.peers.has(id)) return this.peers.get(id);
+    var polite = this.selfId > id;
+    var p = {
+      id: id, polite: polite, pc: null, dc: null, open: false, queue: [],
+      makingOffer: false, ignoreOffer: false, queuedCandidates: [],
+      keys: null, pairKey: null, pairConfirmed: false, helloSent: false, stream: null
+    };
+    var ice = this.iceServers || iceServersFor(this.useStun, this.useTurn);
+    var pc;
+    try {
+      pc = new RTCPeerConnection({ iceServers: ice, iceCandidatePoolSize: 0 });
+    } catch (e) {
+      // One malformed server entry must not cost the whole connection.
+      pc = new RTCPeerConnection({ iceServers: iceServersFor(this.useStun, false), iceCandidatePoolSize: 0 });
+    }
+    p.pc = pc;
+
+    // Only the impolite side dials, and it never has two offers in flight: a
+    // second offer while the first is unanswered corrupts the connection.
+    pc.onnegotiationneeded = function () {
+      // Only one side ever offers, so two offers can never cross. If the polite
+      // side needs a renegotiation (a camera switched on mid-call) it asks the
+      // other side to do it — see the 'ren' request below.
+      if (p.polite) return;
+      self.negotiate(p);
+    };
+    pc.onconnectionstatechange = function () {
+      // A track attached before the link was up never reaches the other end.
+      // Re-attach the moment the connection is actually connected.
+      if (pc.connectionState !== 'connected' && pc.connectionState !== 'completed') return;
+      if (!self.localStream) return;
+      self.localStream.getTracks().forEach(function (t) { self.useTrack(p, t); });
+      if (p.ontrackReady) p.ontrackReady();
+    };
+    pc.onicecandidate = function (ev) {
+      if (ev.candidate) self.sendSignal(id, { type: 'candidate', candidate: ev.candidate.toJSON() });
+    };
+    pc.ondatachannel = function (ev) { self.bindChannel(p, ev.channel); };
+    pc.ontrack = function (ev) {
+      if (!p.stream) p.stream = new MediaStream();
+      if (ev.track && !p.stream.getTracks().some(function (t) { return t.id === ev.track.id; })) {
+        p.stream.addTrack(ev.track);
+      }
+      // A reserved line is silent until someone starts a call: tell the UI again
+      // when the track actually starts or stops carrying media.
+      ev.track.onunmute = function () { self.emit('peer-stream', id, p.stream); };
+      ev.track.onmute = function () { self.emit('peer-stream', id, p.stream); };
+      self.emit('peer-stream', id, p.stream);
+    };
+    pc.oniceconnectionstatechange = function () {
+      self.emit('ice', id, pc.iceConnectionState);
+    };
+    pc.onconnectionstatechange = function () {
+      self.emit('link', id, pc.connectionState);
+      if (pc.connectionState !== 'failed' && pc.connectionState !== 'disconnected') return;
+      // The direct path died. Keep the person in the room and carry their messages
+      // through the broker instead of throwing the peer away — dropping it made the
+      // room churn "peer left / peer joined" every half minute.
+      if (p.relay) return;
+      p.relay = true;
+      p.open = false;
+      self.emit('peer-relay', id);
+      self.emit('peer-list', self.peerIds());
+    };
+
+    if (dial) this.bindChannel(p, pc.createDataChannel('chat', { ordered: true }));
+
+    // Reserve the audio and video lines up front. A call then only swaps the
+    // track inside them, so it never needs a second negotiation.
+    try {
+      pc.addTransceiver('audio', { direction: 'sendrecv' });
+      pc.addTransceiver('video', { direction: 'sendrecv' });
+    } catch (e) {}
+
+    if (this.localStream) {
+      this.localStream.getTracks().forEach(function (t) {
+        self.useTrack(p, t);
+      });
+    }
+    this.peers.set(id, p);
+    setTimeout(function () {
+      if (!self.peers.has(id) || p.open || p.relay) return;
+      p.relay = true; // no direct path: carry the chat through the broker instead
+      self.emit('peer-relay', id);
+      self.emit('peer-list', self.peerIds());
+    }, 10000);
+    this.emit('peer-list', this.peerIds());
+    return p;
+  };
+
+  // Everything that touches a peer connection goes through one queue, in order:
+  // offering and applying must never interleave, or the DTLS roles end up crossed.
+  Engine.prototype.runOp = function (p, fn) {
+    var self = this;
+    p.opChain = (p.opChain || Promise.resolve()).then(function () {
+      return fn.call(self);
+    }).catch(function (e) {
+      console.warn('rtc', e && e.message);
+    });
+    return p.opChain;
+  };
+
+  Engine.prototype.negotiate = function (p) {
+    var self = this;
+    return this.runOp(p, function () { return self.negotiateNow(p); });
+  };
+
+  Engine.prototype.negotiateNow = async function (p) {
+    if (!p.pc || p.pc.signalingState === 'closed') return;
+    if (p.pc.signalingState !== 'stable') {
+      p.again = true; // somebody else's exchange is in flight; try after it
+      return;
+    }
+    if (p.negotiating) {
+      p.again = true;
+      return;
+    }
+    p.negotiating = true;
+    try {
+      do {
+        p.again = false;
+        if (p.pc.signalingState !== 'stable') break;
+        p.makingOffer = true;
+        await p.pc.setLocalDescription();
+        await this.sendSignal(p.id, { type: p.pc.localDescription.type, sdp: p.pc.localDescription.sdp });
+        p.makingOffer = false;
+      } while (p.again);
+    } finally {
+      p.makingOffer = false;
+      p.negotiating = false;
+    }
+  };
+
+  Engine.prototype.peerIds = function () {
+    return Array.from(this.peers.keys());
+  };
+
+  Engine.prototype.bindChannel = function (p, dc) {
+    var self = this;
+    if (p.dc && p.dc.readyState !== 'closed') return;
+    p.dc = dc;
+    dc.onopen = function () {
+      p.open = true;
+      p.relay = false;
+      // If a call is already running, this new connection needs my tracks too.
+      if (self.localStream) {
+        self.localStream.getTracks().forEach(function (t) { self.useTrack(p, t); });
+      }
+      var q = p.queue.splice(0);
+      q.forEach(function (d) { try { dc.send(d); } catch (e) {} });
+      self.sendHello(p);
+      self.emit('peer-open', p.id);
+      self.emit('peer-list', self.peerIds());
+    };
+    dc.onclose = function () {
+      p.open = false;
+      self.emit('peer-close', p.id);
+      self.emit('peer-list', self.peerIds());
+    };
+    dc.onmessage = function (ev) { self.onFrame(p, ev.data); };
+  };
+
+  Engine.prototype.removePeer = function (id) {
+    this.seats.delete(id);
+    var p = this.peers.get(id);
+    if (!p) return;
+    try {
+      if (p.dc) p.dc.close();
+      p.pc.close();
+    } catch (e) {}
+    this.peers.delete(id);
+    this.emit('peer-close', id);
+    this.emit('peer-list', this.peerIds());
+  };
+
+  /* ---- pair handshake + messages ---- */
+
+  Engine.prototype.rawSend = function (p, sealed) {
+    if (p.open) {
+      try { p.dc.send(sealed); return; } catch (e) {}
+    }
+    p.queue.push(sealed);
+  };
+
+  Engine.prototype.sendHello = async function (p) {
+    if (p.helloSent) return;
+    p.helloSent = true;
+    p.keys = await newPairKeys();
+    this.rawSend(p, await seal(this.secret.key, { t: 'hello', pk: toB64(p.keys.publicKey) }));
+  };
+
+  Engine.prototype.onFrame = async function (p, data) {
+    if (typeof data !== 'string') {
+      var frame = new Uint8Array(data);
+      var seq = new DataView(frame.buffer, frame.byteOffset, 4).getUint32(0);
+      var body = frame.subarray(4);
+      var plain = null;
+      if (p.pairConfirmed && p.pairKey) {
+        try { plain = await openBytes(p.pairKey, body); } catch (e) { plain = null; }
+      }
+      if (!plain) {
+        try { plain = await openBytes(this.secret.key, body); } catch (e) { return; }
+      }
+      this.onChunk(p.id, seq, plain);
+      return;
+    }
+    var obj = null;
+    var viaPair = false;
+    if (p.pairKey) {
+      try { obj = await open(p.pairKey, data); viaPair = true; } catch (e) { obj = null; }
+    }
+    if (!obj) {
+      try { obj = await open(this.secret.key, data); } catch (e) {
+        this.emit('error', new Error('A message could not be decrypted.'));
+        return;
+      }
+    }
+    if (viaPair && !p.pairConfirmed) {
+      p.pairConfirmed = true;
+      this.emit('peer-secure', p.id);
+    }
+    if (obj.t === 'file') {
+      this.onFileMeta(p.id, obj);
+      return;
+    }
+    if (obj.t === 'file-end') {
+      this.onFileEnd(p.id, obj.id);
+      return;
+    }
+    if (obj.t === 'hello') {
+      if (!p.keys) await this.sendHello(p);
+      if (!p.pairKey) {
+        try { p.pairKey = await pairKey(p.keys.privateKey, fromB64(obj.pk), this.secret.roomId); } catch (e) { return; }
+      }
+      if (!p.helloSent) await this.sendHello(p);
+      this.rawSend(p, await seal(p.pairKey, { t: 'hkey' }));
+      return;
+    }
+    if (obj.t === 'hkey') return;
+    if (obj.t === 'cam') {
+      this.emit('peer-cam', p.id, !!obj.on);
+      return;
+    }
+    if (obj.t === 'kick') {
+      if (obj.you) {
+        this.emit('kicked-out');
+        return;
+      }
+      this.noteVote(obj.target, p.id);
+      return;
+    }
+    if (obj.t === 'rot') {
+      this.applyRotation(obj.salt, obj.kicked);
+      return;
+    }
+    if (obj.t === 'ren') {
+      this.negotiate(p);
+      return;
+    }
+    if (obj.t === 'sdp') {
+      await this.applySignal(p, { type: obj.kind, sdp: obj.sdp });
+      return;
+    }
+    obj.from = p.id;
+    if (!this.alreadySeen(obj)) this.emit('packet', obj);
+  };
+
+  Engine.prototype.sendCtl = async function (p, obj) {
+    var key = p.pairConfirmed && p.pairKey ? p.pairKey : this.secret.key;
+    this.rawSend(p, await seal(key, obj));
+  };
+
+  Engine.prototype.renegotiate = async function (p) {
+    if (!p.open || p.pc.signalingState !== 'stable') return;
+    try {
+      p.makingOffer = true;
+      await p.pc.setLocalDescription(await p.pc.createOffer());
+      await this.sendCtl(p, { t: 'sdp', kind: 'offer', sdp: p.pc.localDescription.sdp });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      p.makingOffer = false;
+    }
+  };
+
+  var CHUNK = 16 * 1024;
+  var BUFFER_HIGH = 1024 * 1024;
+
+  function waitBuffer(dc) {
+    if (!dc || dc.bufferedAmount < BUFFER_HIGH) return Promise.resolve();
+    return new Promise(function (resolve) {
+      var iv = setInterval(function () {
+        if (!dc || dc.bufferedAmount < BUFFER_HIGH || dc.readyState !== 'open') {
+          clearInterval(iv);
+          resolve();
+        }
+      }, 40);
+    });
+  }
+
+  Engine.prototype.keyFor = function (p) {
+    return p.pairConfirmed && p.pairKey ? p.pairKey : this.secret.key;
+  };
+
+  Engine.prototype.sendFile = async function (file, id) {
+    var self = this;
+    var peers = Array.from(this.peers.values()).filter(function (p) { return p.open; });
+    if (!peers.length) throw new Error('Nobody is connected yet.');
+    var total = Math.ceil(file.size / CHUNK) || 1;
+    var meta = {
+      t: 'file', id: id, name: file.name || 'file', size: file.size,
+      mime: file.type || 'application/octet-stream', chunks: total, ts: Date.now()
+    };
+    for (var i = 0; i < peers.length; i++) {
+      this.rawSend(peers[i], await seal(this.keyFor(peers[i]), meta));
+    }
+    for (var c = 0; c < total; c++) {
+      var buf = new Uint8Array(await file.slice(c * CHUNK, (c + 1) * CHUNK).arrayBuffer());
+      for (var k = 0; k < peers.length; k++) {
+        var p = peers[k];
+        if (!p.open) continue;
+        var sealed = await sealBytes(this.keyFor(p), buf);
+        var frame = new Uint8Array(4 + sealed.length);
+        new DataView(frame.buffer).setUint32(0, c);
+        frame.set(sealed, 4);
+        await waitBuffer(p.dc);
+        try {
+          p.dc.send(frame);
+        } catch (e) {
+          await new Promise(function (r) { setTimeout(r, 60); });
+          try { p.dc.send(frame); } catch (e2) {}
+        }
+      }
+      this.emit('file-progress', { id: id, sent: Math.min(file.size, (c + 1) * CHUNK), size: file.size, outgoing: true });
+    }
+    await this.sendPacket({ t: 'file-end', id: id });
+    return meta;
+  };
+
+  Engine.prototype.onFileMeta = function (peerId, meta) {
+    this.incoming.set(peerId, { meta: meta, parts: [], got: 0 });
+    this.emit('file-start', {
+      from: peerId, id: meta.id, name: meta.name, size: meta.size, mime: meta.mime, outgoing: false
+    });
+  };
+
+  Engine.prototype.onChunk = function (peerId, seq, bytes) {
+    var st = this.incoming.get(peerId);
+    if (!st) return;
+    st.parts[seq] = bytes;
+    st.got += bytes.length;
+    this.emit('file-progress', { id: st.meta.id, sent: Math.min(st.meta.size, st.got), size: st.meta.size, outgoing: false });
+  };
+
+  Engine.prototype.onFileEnd = function (peerId, id) {
+    var st = this.incoming.get(peerId);
+    if (!st || st.meta.id !== id) return;
+    this.incoming.delete(peerId);
+    var blob = new Blob(st.parts, { type: st.meta.mime });
+    this.emit('file-complete', {
+      from: peerId, id: st.meta.id, name: st.meta.name, size: st.meta.size,
+      mime: st.meta.mime, blob: blob, outgoing: false
+    });
+  };
+
+  Engine.prototype.sendPacket = async function (obj) {
+    var peers = Array.from(this.peers.values());
+    for (var i = 0; i < peers.length; i++) {
+      var p = peers[i];
+      var key = p.pairConfirmed && p.pairKey ? p.pairKey : this.secret.key;
+      var sealed = await seal(key, obj);
+      if (p.open) {
+        this.rawSend(p, sealed);
+      } else if (p.relay) {
+        this.publish({ f: this.selfId, to: p.id, d: sealed, k: 'msg' });
+      } else {
+        p.queue.push(sealed);
+      }
+    }
+  };
+
+  // Peers we can actually talk to: a direct link, or the relayed fallback.
+  /* ------------------------------------------------------- removing someone
+   * A removal needs half the room. When that many agree, the room re-keys
+   * itself: the new key is derived from the old one plus a random salt that is
+   * sent only to the people who are staying, so the removed device cannot
+   * follow — and re-entering the old key lands in an empty room.
+   */
+  Engine.prototype.voteKick = function (target) {
+    if (!target || target === this.selfId) return;
+    var self = this;
+    this.kickTarget = target;
+    var send = function () {
+      if (self.kickTarget !== target) return;
+      self.sendPacket({ t: 'kick', target: target, round: self.kickRound });
+    };
+    send();
+    // Repeat the vote a few times: one lost packet must not stall the removal.
+    clearInterval(this.kickTimer);
+    var tries = 0;
+    this.kickTimer = setInterval(function () {
+      if (++tries > 6 || self.kickTarget !== target) {
+        clearInterval(self.kickTimer);
+        return;
+      }
+      send();
+    }, 1200);
+    this.noteVote(target, this.selfId);
+  };
+
+  Engine.prototype.noteVote = function (target, voter) {
+    if (!target || target === this.selfId) return; // the person being removed never votes
+    if (!this.votes) this.votes = new Map();
+    if (!this.votes.has(target)) this.votes.set(target, new Set());
+    var set = this.votes.get(target);
+    if (set.has(voter)) return;
+    set.add(voter);
+    var total = this.peerIds().length + 1;
+    var needed = Math.max(1, Math.ceil(total / 2));
+    this.emit('kick-progress', target, set.size, needed);
+    if (set.size < needed) return;
+    // The lowest id among the people who are staying leads. Every peer computes
+    // that from the same list, so exactly one of them generates the new key —
+    // and if the lowest id in the room belongs to the person being removed, the
+    // next one down leads instead.
+    var stayers = this.peerIds().filter(function (id) { return id !== target; });
+    stayers.push(this.selfId);
+    stayers.sort();
+    if (stayers[0] !== this.selfId) return;
+    this.executeKick(target);
+  };
+
+  Engine.prototype.executeKick = async function (target) {
+    // One removal at a time, and never a second time for the same person — a
+    // vote that arrives after the room already moved must not re-key it again.
+    if (this.kickInFlight || this.rotatedFor === target) return;
+    this.kickInFlight = target;
+    var salt = PSC.crypto.randId(24);
+    var p = this.peers.get(target);
+    if (p && p.open) {
+      // Send, then wait a beat: closing the channel immediately would drop the
+      // notice and the removed device would never know it was removed.
+      try { await this.sendCtl(p, { t: 'kick', you: true }); } catch (e) {}
+      await new Promise(function (r) { setTimeout(r, 300); });
+    }
+    var self = this;
+    var others = Array.from(this.peers.values()).filter(function (q) { return q.id !== target; });
+    for (var i = 0; i < others.length; i++) {
+      this.sendCtl(others[i], { t: 'rot', salt: salt, kicked: target }).catch(function () {});
+    }
+    this.applyRotation(salt, target);
+  };
+
+  Engine.prototype.applyRotation = async function (salt, kicked) {
+    if (this.rotatedFor === kicked) return; // already moved for this removal
+    this.rotatedFor = kicked;
+    this.kickTarget = null;
+    clearInterval(this.kickTimer);
+    var self = this;
+    this.kickPeer(kicked);
+    this.passphrase = (this.passphrase || '') + '#' + salt;
+    var next = await PSC.crypto.deriveSecret(this.passphrase);
+    this.secret = next;
+    this.votes = new Map();
+    this.kickRound++;
+    this.emit('room-rotated', next, salt);
+    // Closing the old subscription is deliberate: do not report it as a lost
+    // connection, and do not let it trigger a second reconnect.
+    this.rotating = true;
+    try { if (this.mq) this.mq.close(); } catch (e) {}
+    this.mq = null;
+    try {
+      var mq = await raceBrokers(this.brokerUrls || BROKERS);
+      this.mq = mq;
+      mq.on('message', function (topic, text) { self.onMqtt(text); });
+      mq.on('close', function () { if (!self.rotating) self.emit('signal-closed'); });
+      mq.subscribe(this.topic());
+      this.startAnnouncing();
+      this.rotating = false;
+      this.emit('signal-open', mq.url);
+    } catch (e) {
+      this.rotating = false;
+    }
+  };
+
+  Engine.prototype.kickPeer = function (id) {
+    var p = this.peers.get(id);
+    this.seats.delete(id);
+    this.peers.delete(id);
+    this.emit('peer-list', this.peerIds());
+    if (!p) return;
+    // Let anything already queued go out before the channel is torn down.
+    setTimeout(function () {
+      try { if (p.dc) p.dc.close(); } catch (e) {}
+      try { if (p.pc) p.pc.close(); } catch (e) {}
+    }, 400);
+  };
+
+  Engine.prototype.livePeerIds = function () {
+    var out = [];
+    this.peers.forEach(function (p) {
+      if (p.open || p.relay) out.push(p.id);
+    });
+    return out;
+  };
+  Engine.prototype.nextMid = function () {
+    this._mid = (this._mid || 0) + 1;
+    return this.selfId + ':' + this._mid + ':' + Date.now();
+  };
+
+  // One message can arrive over the direct link and again through the broker.
+  // The id makes sure it is shown once.
+  Engine.prototype.alreadySeen = function (obj) {
+    if (!obj || obj.t !== 'msg' || !obj.mid) return false;
+    if (!this._seen) this._seen = new Set();
+    if (this._seen.has(obj.mid)) return true;
+    this._seen.add(obj.mid);
+    if (this._seen.size > 2000) {
+      var it = this._seen.values();
+      for (var i = 0; i < 500; i++) this._seen.delete(it.next().value);
+    }
+    return false;
+  };
+
+  Engine.prototype.sendText = function (text) {
+    return this.sendPacket({ t: 'msg', kind: 'text', mid: this.nextMid(), text: text, ts: Date.now(), n: this.myNum });
+  };
+  Engine.prototype.sendVoice = function (dataUrl, ms) {
+    return this.sendPacket({ t: 'msg', kind: 'voice', mid: this.nextMid(), audio: dataUrl, ms: ms, ts: Date.now(), n: this.myNum });
+  };
+  Engine.prototype.sendTyping = function () {
+    return this.sendPacket({ t: 'typing', ts: Date.now() });
+  };
+
+  // Someone connected while a call was already running: tell them about it.
+  Engine.prototype.sendCallState = async function (peerId) {
+    var p = this.peers.get(peerId);
+    if (!p) return;
+    this.rawSend(p, await seal(this.keyFor(p), { t: 'call', on: true, video: !!this.callVideo }));
+  };
+
+  /* ---- calls ---- */
+
+  Engine.prototype.startCall = async function (opts) {
+    opts = opts || {};
+    if (this.localStream) return this.localStream;
+    var stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: opts.video ? { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' } : false
+    });
+    this.localStream = stream;
+    var self = this;
+    stream.getTracks().forEach(function (t) {
+      self.peers.forEach(function (p) { self.useTrack(p, t); });
+    });
+    this.callVideo = !!opts.video;
+    // A connection that was still negotiating when the call started needs the
+    // tracks again once it settles.
+    var self2 = this;
+    [600, 1500, 3000].forEach(function (ms) {
+      setTimeout(function () {
+        if (!self2.localStream) return;
+        self2.peers.forEach(function (p) {
+          self2.localStream.getTracks().forEach(function (t) { self2.useTrack(p, t); });
+        });
+      }, ms);
+    });
+    this.emit('local-stream', stream);
+    this.sendPacket({ t: 'call', on: true, video: !!opts.video });
+    return stream;
+  };
+  Engine.prototype.useTrack = function (p, track) {
+    if (!p.pc || !track) return;
+    var changed = false;
+    try {
+      p.pc.getTransceivers().forEach(function (tx) {
+        if (!tx.receiver || !tx.receiver.track || tx.receiver.track.kind !== track.kind) return;
+        if (tx.direction === 'recvonly' || tx.direction === 'inactive') tx.direction = 'sendrecv';
+        if (tx.sender) tx.sender.replaceTrack(track).catch(function () {});
+        changed = true;
+      });
+    } catch (e) {}
+    // Only the impolite side offers, so the polite side asks for the
+    // renegotiation that carries its new track to the other end.
+    if (changed && p.polite && p.open) this.sendCtl(p, { t: 'ren' });
+  };
+
+  Engine.prototype.setMuted = function (muted) {
+    if (!this.localStream) return;
+    this.localStream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
+  };
+  Engine.prototype.setCamOn = async function (on) {
+    if (!this.localStream) return null;
+    var track = this.localStream.getVideoTracks()[0];
+    if (!on) {
+      if (track) {
+        track.enabled = false;
+        // Detach it as well: a disabled track keeps sending black frames, so the
+        // other side would still think a camera is on.
+        this.peers.forEach(function (p) {
+          try {
+            p.pc.getTransceivers().forEach(function (tx) {
+              if (tx.sender && tx.receiver && tx.receiver.track && tx.receiver.track.kind === 'video') {
+                tx.sender.replaceTrack(null).catch(function () {});
+              }
+            });
+          } catch (e) {}
+        });
+      }
+      this.sendPacket({ t: 'cam', on: false });
+      return track;
+    }
+    if (!track) {
+      // The call started as audio, so there is no camera track yet. The video
+      // line was reserved when the connection opened, so the camera can simply
+      // be dropped into it — no renegotiation needed.
+      var extra = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+      });
+      track = extra.getVideoTracks()[0];
+      this.localStream.addTrack(track);
+      this.callVideo = true;
+      var self = this;
+      this.peers.forEach(function (p) { self.useTrack(p, track); });
+      this.emit('local-stream', this.localStream);
+    }
+    track.enabled = true;
+    var self2 = this;
+    this.peers.forEach(function (p) { self2.useTrack(p, track); });
+    this.sendPacket({ t: 'cam', on: true });
+    return track;
+  };
+  Engine.prototype.endCall = function () {
+    if (this.localStream) {
+      this.localStream.getTracks().forEach(function (t) { t.stop(); });
+      this.localStream = null;
+    }
+    this.peers.forEach(function (p) {
+      try {
+        p.pc.getTransceivers().forEach(function (tx) {
+          if (tx.sender) tx.sender.replaceTrack(null).catch(function () {});
+        });
+      } catch (e) {}
+    });
+    this.callVideo = false;
+    this.sendPacket({ t: 'call', on: false });
+    this.emit('call-ended');
+  };
+
+  Engine.prototype.leave = function () {
+    clearInterval(this._announce);
+    clearInterval(this._wd);
+    clearInterval(this._sig);
+    clearInterval(this._hunt);
+    if (this.mq) {
+      this.publish({ f: this.selfId, p: 'bye' });
+      try { this.mq.close(); } catch (e) {}
+      this.mq = null;
+    }
+    if (this.localStream) {
+      this.localStream.getTracks().forEach(function (t) { t.stop(); });
+      this.localStream = null;
+    }
+    var self = this;
+    this.peerIds().forEach(function (id) {
+      try {
+        var p = self.peers.get(id);
+        if (p.dc) p.dc.close();
+        p.pc.close();
+      } catch (e) {}
+    });
+    this.peers.clear();
+    this.secret = null;
+  };
+
+  PSC.Engine = Engine;
+  PSC.BROKERS = BROKERS;
+
+  /* ----------------------------------------------------------------- 4. ui */
+
+  var VERSION = '10.3.0';
+  var BUILD = '2026-12-09';
+  var $ = function (id) { return document.getElementById(id); };
+  var LOCK_SVG = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+
+  var state = {
+    engine: null, secret: null, brokers: null,
+    recorder: null, recording: false, recordStart: 0, recordTimer: null,
+    typingTimer: null, lastTyping: 0, retries: 0,
+    diag: { server: '', peers: 0, ice: {}, link: {}, peersSeen: 0 }
+  };
+
+  function toast(text, ms) {
+    var t = $('toast');
+    t.textContent = text;
+    t.classList.remove('hidden');
+    requestAnimationFrame(function () { t.classList.add('show'); });
+    clearTimeout(t._t);
+    t._t = setTimeout(function () {
+      t.classList.remove('show');
+      setTimeout(function () { t.classList.add('hidden'); }, 220);
+    }, ms || 2600);
+  }
+  function clock(ts) {
+    var d = new Date(ts || Date.now());
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function dur(ms) {
+    var s = Math.max(1, Math.round(ms / 1000));
+    return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+  }
+  function bytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  function scrollLog() {
+    var log = $('log');
+    log.scrollTop = log.scrollHeight;
+  }
+  function sysLine(text) {
+    var el = document.createElement('div');
+    el.className = 'sys';
+    el.textContent = text;
+    $('log').appendChild(el);
+    scrollLog();
+    setTimeout(function () {
+      el.classList.add('gone');
+      setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 400);
+    }, 5000);
+  }
+  function addMessage(o) {
+    var el = document.createElement('div');
+    el.className = 'msg ' + (o.mine ? 'mine' : 'theirs') + (o.voice ? ' voice' : '');
+    if (!o.mine && o.num != null) {
+      var who = document.createElement('div');
+      who.className = 'who';
+      who.textContent = '#' + o.num;
+      el.appendChild(who);
+    }
+    if (o.voice) {
+      var label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = 'Voice note · ' + dur(o.ms || 1000);
+      var audio = document.createElement('audio');
+      audio.controls = true;
+      audio.preload = 'metadata';
+      audio.src = o.voice;
+      el.appendChild(label);
+      el.appendChild(audio);
+    } else {
+      var body = document.createElement('div');
+      body.className = 'body';
+      body.textContent = o.text;
+      el.appendChild(body);
+    }
+    var meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.innerHTML = clock(o.ts) + LOCK_SVG;
+    el.appendChild(meta);
+    $('log').appendChild(el);
+    scrollLog();
+  }
+  function showFingerprint(fp) {
+    var el = $('fp-chip');
+    if (!el || !fp) return;
+    el.dataset.full = fp;
+    el.textContent = el.classList.contains('open') ? fp : fp.slice(0, 7);
+    el.title = 'Tap to see the whole fingerprint';
+  }
+
+  function setStatus(text, kind) {
+    $('room-sub').textContent = text;
+    var pulse = $('pulse');
+    pulse.classList.toggle('on', kind === 'on');
+    pulse.classList.toggle('busy', kind === 'busy');
+  }
+
+  /* ---- waiting panel ---- */
+
+  function diagLine() {
+    var d = state.diag;
+    var parts = [];
+    if (d.server) parts.push('server ' + d.server.replace(/^wss?:\/\//, '').split('/')[0]);
+    parts.push('peers ' + d.peers);
+    var states = Object.keys(d.ice).map(function (k) { return d.ice[k]; });
+    if (states.length) parts.push('link ' + states.join('/'));
+    return parts.join(' · ');
+  }
+  function waitPanel(title, text, opts) {
+    opts = opts || {};
+    $('waitpanel').classList.remove('hidden');
+    $('wait-title').textContent = title;
+    $('wait-text').textContent = text;
+    $('orbit').classList.toggle('error', !!opts.error);
+    $('wait-actions').classList.toggle('hidden', !opts.error);
+    $('wait-foot').textContent = opts.foot || diagLine();
+  }
+  function refreshDiag() {
+    if ($('waitpanel').classList.contains('hidden')) return;
+    if (!$('wait-actions').classList.contains('hidden')) return; // an error message owns the line
+    $('wait-foot').textContent = diagLine();
+  }
+
+  // Everything needed to tell signaling problems from network problems.
+  function diagReport() {
+    var d = state.diag;
+    var lines = [
+      'xline ' + VERSION + ' (' + BUILD + ')',
+      'page: ' + location.protocol + '  secure: ' + window.isSecureContext,
+      'browser: ' + navigator.userAgent,
+      'signaling server: ' + (d.server || 'none'),
+      'peers known: ' + d.peers + '  peers seen: ' + d.peersSeen,
+      'links: ' + (Object.keys(d.link).map(function (k) { return k + '=' + d.link[k]; }).join(', ') || 'none'),
+      'ice: ' + (Object.keys(d.ice).map(function (k) { return k + '=' + d.ice[k]; }).join(', ') || 'none'),
+      'room: ' + (state.secret ? state.secret.fingerprint : 'closed')
+    ];
+    return lines.join('\n');
+  }
+  function hideWaitPanel() {
+    $('waitpanel').classList.add('hidden');
+  }
+
+  // Two peer connections inside this one page: tells a blocked browser apart from
+  // a blocked network path. Candidates must be buffered until the other side has a
+  // remote description, otherwise the first (and often only) ones are thrown away.
+  // Two peer connections inside this one page, using the same servers as the app.
+  // Gathering is allowed to finish first, so no candidate can be lost to a race.
+  async function deviceTest(opts) {
+    opts = opts || {};
+    var extra = parseIceLines($('custom-ice').value);
+    // When a caller passes an explicit list, use exactly that list: appending the
+    // settings entries again would quietly put the UDP servers back into a
+    // TCP-only retry and make it look like TCP had failed too.
+    var config = { iceServers: opts.servers || iceServersFor(true, $('turn').checked).concat(extra) };
+    if (opts.relayOnly) {
+      config.iceTransportPolicy = 'relay';
+      config.iceServers = opts.servers || TURN.concat(extra);
+    }
+    var pc1 = new RTCPeerConnection(config);
+    var pc2 = new RTCPeerConnection(config);
+    // Counted per side: a relay that only answers one end fails exactly like a
+    // relay that answers neither, and the difference matters.
+    function blank() {
+      return { host: 0, srflx: 0, relay: 0, prflx: 0, other: 0, v6: 0 };
+    }
+    var sides = { 1: blank(), 2: blank() };
+    var kinds = blank();
+
+    function note(c, side) {
+      var t = c.type;
+      var line = c.candidate || '';
+      if (!t && line) {
+        var m = line.match(/ typ (\w+)/);
+        t = m ? m[1] : 'other';
+      }
+      [kinds, sides[side]].forEach(function (k) {
+        if (!k[t]) k[t] = 0;
+        k[t]++;
+      });
+      var parts = line.split(' ');
+      if (parts.length > 4 && parts[4].indexOf(':') >= 0) {
+        kinds.v6++;
+        sides[side].v6++;
+      }
+    }
+    function gather(pc, side) {
+      return new Promise(function (resolve) {
+        var done = false;
+        var finish = function () {
+          if (done) return;
+          done = true;
+          resolve();
+        };
+        pc.addEventListener('icecandidate', function (e) {
+          if (!e.candidate) return finish();
+          note(e.candidate, side);
+        });
+        pc.addEventListener('icegatheringstatechange', function () {
+          if (pc.iceGatheringState === 'complete') finish();
+        });
+        setTimeout(finish, 7000);
+      });
+    }
+
+    var dc = pc1.createDataChannel('t');
+    var opened = new Promise(function (resolve) {
+      var done = false;
+      var finish = function (ok) {
+        if (done) return;
+        done = true;
+        resolve(ok);
+      };
+      dc.onopen = function () { finish(true); };
+      setTimeout(function () { finish(false); }, 12000);
+    });
+
+    try {
+      await pc1.setLocalDescription(await pc1.createOffer());
+      await gather(pc1, 1);
+      await pc2.setRemoteDescription(pc1.localDescription);
+      await pc2.setLocalDescription(await pc2.createAnswer());
+      await gather(pc2, 2);
+      await pc1.setRemoteDescription(pc2.localDescription);
+    } catch (e) {
+      return { ok: false, kind: 'error', why: e.message || String(e), kinds: kinds };
+    }
+
+    var ok = await opened;
+    var why = pc1.iceConnectionState + ' / ' + pc2.iceConnectionState;
+    try { pc1.close(); pc2.close(); } catch (e) {}
+    var total = kinds.host + kinds.srflx + kinds.relay + kinds.prflx + kinds.other;
+    return { ok: ok, kind: ok ? 'ok' : total === 0 ? 'nocand' : 'nopath', why: why, kinds: kinds, sides: sides };
+  }
+
+  /* ---- engine wiring ---- */
+
+  /* Notifications.
+   * In the app (Capacitor) a real Android notification is posted; in a browser a
+   * system notification appears if the tab is hidden. A closed app cannot be
+   * woken without a push server, which this app does not have.
+   */
+  function askNotifyPermission() {
+    try {
+      if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+    } catch (e) {}
+  }
+
+  // A short tone, so an alert is heard even where the system notification is
+  // silent (browsers cannot add sound to a notification themselves).
+  function beep() {
+    try {
+      if (!call.actx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        call.actx = new AC();
+      }
+      var ctx = call.actx;
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = 880;
+      g.gain.value = 0.0001;
+      o.connect(g);
+      g.connect(ctx.destination);
+      var t = ctx.currentTime;
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+      o.start(t);
+      o.stop(t + 0.34);
+    } catch (e) {}
+  }
+
+  var notifyChannelReady = false;
+  function ensureNotifyChannel() {
+    if (notifyChannelReady) return;
+    var cap = window.Capacitor;
+    if (!cap || !cap.Plugins || !cap.Plugins.LocalNotifications) return;
+    notifyChannelReady = true;
+    try {
+      cap.Plugins.LocalNotifications.createChannel({
+        id: 'xline',
+        name: 'xline',
+        description: 'xline alerts',
+        importance: 5,          // heads-up, with sound
+        sound: 'default',
+        vibration: true,
+        visibility: 1
+      });
+      cap.Plugins.LocalNotifications.requestPermissions().catch(function () {});
+    } catch (e) {}
+  }
+
+  function notify(title, body) {
+    var native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    if (!document.hidden && !native) return;
+    beep();
+    var cap = window.Capacitor;
+    if (cap && cap.Plugins && cap.Plugins.LocalNotifications) {
+      try {
+        ensureNotifyChannel();
+        cap.Plugins.LocalNotifications.schedule({
+          notifications: [{
+            id: Math.floor(Math.random() * 1000000),
+            title: title,
+            body: body,
+            channelId: 'xline',
+            sound: 'default'
+          }]
+        });
+        return;
+      } catch (e) {}
+    }
+    try {
+      if (window.Notification && Notification.permission === 'granted') {
+        new Notification(title, { body: body, tag: 'xline', silent: false });
+      }
+    } catch (e) {}
+  }
+
+  /* ------------------------------------------------------------- image viewer */
+  var viewer = { scale: 1, x: 0, y: 0, startDist: 0, startScale: 1, dragging: false, lastX: 0, lastY: 0, press: 0, name: '', moved: false };
+
+  function applyViewerTransform() {
+    $('viewer-img').style.transform =
+      'translate(' + viewer.x + 'px,' + viewer.y + 'px) scale(' + viewer.scale + ')';
+    $('viewer').classList.toggle('zoomed', viewer.scale > 1.02);
+  }
+
+  function openViewer(src, name) {
+    viewer.scale = 1; viewer.x = 0; viewer.y = 0; viewer.moved = false;
+    viewer.name = name || 'image';
+    $('viewer-img').src = src;
+    $('viewer').classList.remove('hidden', 'show-bar');
+    applyViewerTransform();
+  }
+
+  function closeViewer() {
+    $('viewer').classList.add('hidden');
+    $('viewer').classList.remove('show-bar');
+    $('viewer-img').src = '';
+  }
+
+  function saveViewer() {
+    var a = document.createElement('a');
+    a.href = $('viewer-img').src;
+    a.download = viewer.name || 'image';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast(t('saved'));
+  }
+
+  function wireViewer() {
+    var box = $('viewer');
+    $('viewer-close').addEventListener('click', closeViewer);
+    $('viewer-save').addEventListener('click', saveViewer);
+
+    // One tap closes at normal size; a zoomed picture taps back to fit.
+    box.addEventListener('click', function (ev) {
+      if (ev.target.closest('.viewer-bar')) return;
+      if (viewer.moved) { viewer.moved = false; return; }
+      if (viewer.scale > 1.02) {
+        viewer.scale = 1; viewer.x = 0; viewer.y = 0; applyViewerTransform();
+        return;
+      }
+      closeViewer();
+    });
+
+    // Long press shows Save / Close.
+    box.addEventListener('touchstart', function () {
+      clearTimeout(viewer.press);
+      viewer.press = setTimeout(function () {
+        box.classList.add('show-bar');
+        if (navigator.vibrate) navigator.vibrate(12);
+      }, 480);
+    }, { passive: true });
+    box.addEventListener('touchend', function () { clearTimeout(viewer.press); });
+    box.addEventListener('touchcancel', function () { clearTimeout(viewer.press); });
+    box.addEventListener('contextmenu', function (ev) {
+      ev.preventDefault();
+      box.classList.add('show-bar');
+    });
+
+    // Pinch to zoom, drag to pan.
+    box.addEventListener('touchstart', function (ev) {
+      if (ev.touches.length === 2) {
+        viewer.startDist = Math.hypot(
+          ev.touches[0].clientX - ev.touches[1].clientX,
+          ev.touches[0].clientY - ev.touches[1].clientY
+        );
+        viewer.startScale = viewer.scale;
+        clearTimeout(viewer.press);
+      } else if (ev.touches.length === 1 && viewer.scale > 1.02) {
+        viewer.dragging = true;
+        viewer.moved = false;
+        viewer.lastX = ev.touches[0].clientX;
+        viewer.lastY = ev.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    box.addEventListener('touchmove', function (ev) {
+      if (ev.touches.length === 2 && viewer.startDist) {
+        ev.preventDefault();
+        var d = Math.hypot(
+          ev.touches[0].clientX - ev.touches[1].clientX,
+          ev.touches[0].clientY - ev.touches[1].clientY
+        );
+        viewer.scale = Math.min(5, Math.max(1, viewer.startScale * (d / viewer.startDist)));
+        applyViewerTransform();
+      } else if (viewer.dragging && ev.touches.length === 1) {
+        var dx = ev.touches[0].clientX - viewer.lastX;
+        var dy = ev.touches[0].clientY - viewer.lastY;
+        if (Math.abs(dx) + Math.abs(dy) > 3) viewer.moved = true;
+        viewer.x += dx; viewer.y += dy;
+        viewer.lastX = ev.touches[0].clientX;
+        viewer.lastY = ev.touches[0].clientY;
+        applyViewerTransform();
+      }
+    }, { passive: false });
+
+    box.addEventListener('touchend', function (ev) {
+      viewer.startDist = 0;
+      if (!ev.touches.length) viewer.dragging = false;
+    });
+
+    var lastTap = 0;
+    box.addEventListener('touchend', function (ev) {
+      if (ev.touches.length) return;
+      var now = Date.now();
+      if (now - lastTap < 300 && viewer.scale <= 1.02) {
+        viewer.scale = 2.4; viewer.x = 0; viewer.y = 0;
+        applyViewerTransform();
+        lastTap = 0;
+        return;
+      }
+      lastTap = now;
+    });
+  }
+
+  // Phones only allow media to start after a gesture. Every tap is a chance to
+  // start anything that was blocked.
+  function unlockMedia() {
+    if (call.actx && call.actx.state === 'suspended') call.actx.resume().catch(function () {});
+    var media = document.querySelectorAll('#call-stage audio, #call-stage video');
+    for (var i = 0; i < media.length; i++) {
+      var m = media[i];
+      if (m.srcObject && m.paused) m.play().catch(function () {});
+    }
+  }
+
+  function renderPeople() {
+    if (!state.voted) state.voted = new Set();
+    var list = $('people-list');
+    if (!list || !state.engine) return;
+    list.innerHTML = '';
+    var mine = state.engine.myNum != null ? state.engine.myNum : 0;
+    var rows = [{ id: 'self', num: mine, me: true }];
+    state.engine.peerIds().forEach(function (id) {
+      rows.push({ id: id, num: state.engine.seatOf(id), me: false });
+    });
+    var total = rows.length;
+    rows.forEach(function (row) {
+      var el = document.createElement('div');
+      el.className = 'member';
+      var who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = '#' + (row.num == null ? '?' : row.num) + (row.me ? ' (' + t('you') + ')' : '');
+      el.appendChild(who);
+      if (!row.me) {
+        var votes = document.createElement('span');
+        votes.className = 'votes';
+        votes.dataset.votesFor = row.id;
+        el.appendChild(votes);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = t('remove');
+        if (state.voted.has(row.id)) {
+          btn.disabled = true;
+          votes.textContent = t('waitingOthers');
+        }
+        btn.addEventListener('click', function () {
+          if (!state.engine || state.voted.has(row.id)) return;
+          state.voted.add(row.id);
+          state.engine.voteKick(row.id);
+          btn.disabled = true;
+          votes.textContent = tf('votesOf', 1, Math.max(1, Math.ceil(total / 2)));
+        });
+        el.appendChild(btn);
+      }
+      list.appendChild(el);
+    });
+  }
+
+  function wire(engine) {
+    function live() {
+      return state.engine === engine;
+    }
+    engine.on('seat', function (n) {
+      if (!live()) return;
+      $('room-name').textContent = t('room') + ' #' + n;
+      // Remember it, so leaving and coming back keeps the same number.
+      try {
+        if (state.secret) localStorage.setItem('xline.seat.' + state.secret.roomId, String(n));
+      } catch (e) {}
+    });
+    engine.on('signal-open', function (url) {
+      if (state.secret) showFingerprint(state.secret.fingerprint);
+      if (!live()) return;
+      state.diag.server = url;
+      var connected = engine.livePeerIds().length;
+      if (connected) {
+        // A chat is already running: a new signaling connection (a re-key, a
+        // reconnect) must not cover it with the waiting screen.
+        setStatus(connected + ' ' + (connected === 1 ? t('peerConnected') : t('peersConnected')), 'on');
+        return;
+      }
+      setStatus(t('waiting'), 'busy');
+      waitPanel(t('waiting'), t('waitingSub'), {});
+    });
+    engine.on('ice', function (id, st) {
+      if (!live()) return;
+      state.diag.ice[id] = st;
+      refreshDiag();
+    });
+    engine.on('link', function (id, st) {
+      if (!live()) return;
+      state.diag.link[id] = st;
+      refreshDiag();
+    });
+    engine.on('signal-closed', function () {
+      if (!live()) return;
+      setStatus(t('signalingLost'), 'busy');
+      scheduleReconnect();
+    });
+    engine.on('peer-list', function (ids) {
+      if (!live()) return;
+      state.diag.peers = ids.length;
+      state.diag.peersSeen = Math.max(state.diag.peersSeen, ids.length);
+      var direct = engine.openPeerIds().length;
+      var liveCount = engine.livePeerIds().length;
+      if (liveCount) {
+        setStatus(
+          liveCount + ' ' + (liveCount === 1 ? t('peerConnected') : t('peersConnected')) +
+            (direct < liveCount ? ' · ' + t('relayed') : ''),
+          'on'
+        );
+        hideWaitPanel();
+      } else if (ids.length) {
+        // someone with this key is around; the encrypted link is still being set up
+        setStatus(t('connecting'), 'busy');
+        waitPanel(t('connecting'), t('connectingSub'), {});
+        armStuckHint();
+      } else if (state.secret) {
+        setStatus(t('waiting'), 'busy');
+      }
+    });
+    engine.on('peer-open', function (id) {
+      if (!live()) return;
+      notify('xline', t('notifyJoined'));
+      if (call.active && call.sending) engine.sendCallState(id);
+      clearTimeout(stuckTimer);
+      hideWaitPanel();
+      sysLine(t('someoneJoined'));
+    });
+    engine.on('peer-cam', function (id, on) {
+      if (!live() || !call.sending) return;
+      var part = call.parts.get(id);
+      if (!part) return;
+      part.camOff = !on;
+      relayout();
+    });
+    engine.on('kick-progress', function (target, votes, needed) {
+      if (!live()) return;
+      var el = document.querySelector('[data-votes-for="' + target + '"]');
+      if (el) el.textContent = tf('votesOf', votes, needed);
+    });
+    engine.on('kicked-out', function () {
+      if (!live()) return;
+      toast(t('removedByRoom'));
+      if (call.active) hangUp();
+      setTimeout(function () { if (state.engine === engine) leaveRoom(); }, 700);
+    });
+    engine.on('room-rotated', function (next, salt) {
+      if (!live()) return;
+      state.secret = next;
+      // Keep the salt (not the key) so this device returns to the re-keyed room
+      // after a restart. Without the passphrase it is useless.
+      if (salt && state.baseRoom) {
+        try {
+          var rotKey = 'xline.rot.' + state.baseRoom;
+          var chain = JSON.parse(localStorage.getItem(rotKey) || '[]');
+          chain.push(salt);
+          localStorage.setItem(rotKey, JSON.stringify(chain));
+        } catch (e) {}
+      }
+      sysLine(t('rekeyed'));
+      if ($('wait-fp')) $('wait-fp').textContent = next.fingerprint;
+      showFingerprint(next.fingerprint);
+      setStatus(engine.livePeerIds().length + ' ' + t('peersConnected'), 'on');
+    });
+    engine.on('peer-relay', function (id) {
+      if (!live()) return;
+      hideWaitPanel();
+      sysLine(t('relayedLine'));
+    });
+    engine.on('peer-close', function (id) {
+      if (call.onCall.delete(id) && !call.onCall.size && !call.sending) hideInvite();
+      if (!live()) return;
+      sysLine(t('peerLeft'));
+      removeParticipant(id);
+      if (!engine.livePeerIds().length) {
+        waitPanel(t('waiting'), t('waitingSub'), {});
+      }
+    });
+    engine.on('peer-secure', function () {
+      if (!live()) return;
+      sysLine(t('verified'));
+    });
+    engine.on('packet', function (pkt) {
+      if (!live()) return;
+      if (pkt.t === 'msg') {
+        var seat = pkt.n != null ? pkt.n : engine.seatOf(pkt.from);
+        if (pkt.kind === 'voice') addMessage({ voice: pkt.audio, ms: pkt.ms, ts: pkt.ts, num: seat });
+        else addMessage({ text: pkt.text, ts: pkt.ts, num: seat });
+        hideTyping();
+      } else if (pkt.t === 'typing') {
+        showTyping();
+      } else if (pkt.t === 'call') {
+        onCallPacket(pkt, pkt.from);
+      }
+    });
+    engine.on('peer-stream', function (id, stream) {
+      if (!live()) return;
+      onPeerStream(id, stream);
+    });
+    engine.on('file-start', function (info) {
+      if (!live()) return;
+      var el = fileBubble(false, info.name, info.size);
+      el.dataset.fid = info.id;
+    });
+    engine.on('file-progress', function (p) {
+      if (!live()) return;
+      var el = $('log').querySelector('[data-fid="' + p.id + '"]');
+      if (!el) return;
+      var fill = el.querySelector('.bar span');
+      if (fill) fill.style.width = Math.min(100, (p.sent / Math.max(1, p.size)) * 100) + '%';
+    });
+    engine.on('file-complete', function (info) {
+      if (!live()) return;
+      var el = $('log').querySelector('[data-fid="' + info.id + '"]');
+      if (!el) {
+        el = fileBubble(false, info.name, info.size);
+        el.dataset.fid = info.id;
+      }
+      renderFile(el, info);
+    });
+    engine.on('error', function (e) {
+      if (!live()) return;
+      toast(e.message || String(e));
+    });
+  }
+
+  var stuckTimer = null;
+  // A link that will not open is rebuilt by itself, every twelve seconds.
+  function armStuckHint() {
+    clearTimeout(stuckTimer);
+    stuckTimer = setTimeout(function () {
+      if (!state.engine || !state.secret) return;
+      if (state.engine.livePeerIds().length) return;
+      state.engine.peerIds().forEach(function (id) { state.engine.removePeer(id); });
+      state.engine.announce();
+      setStatus(t('connecting'), 'busy');
+      waitPanel(t('connecting'), t('connectingSub'), {});
+      armStuckHint();
+    }, 12000);
+  }
+
+  function scheduleReconnect() {
+    if (!state.secret) return;
+    var wait = Math.min(15000, 1500 * Math.pow(1.6, state.retries++));
+    setTimeout(function () {
+      if (!state.secret || !state.engine) return;
+      state.engine.connect(state.secret, state.brokers, state.pass).then(function () {
+        state.retries = 0;
+      }).catch(function () {
+        scheduleReconnect();
+      });
+    }, wait);
+  }
+
+  /* ---- typing ---- */
+
+  function showTyping() {
+    $('typing').textContent = 'typing…';
+    clearTimeout(state.typingTimer);
+    state.typingTimer = setTimeout(hideTyping, 2600);
+  }
+  function hideTyping() {
+    clearTimeout(state.typingTimer);
+    if (!state.recording) $('typing').textContent = '';
+  }
+
+  /* ---- calls: a room like any group call ---- */
+
+  var MIC_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+  var MIC_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1"/><path d="M15 10.3V5a3 3 0 0 0-5.9-.7"/><path d="M19 11a7 7 0 0 1-10.7 6"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+
+  var call = {
+    told: new Set(),
+    onCall: new Set(),
+    inviteVideo: false,
+    active: false, video: false, sending: false, local: null,
+    parts: new Map(), next: 2, startedAt: 0, timer: null, raf: null,
+    actx: null, meters: new Map(), lastLevel: 0, endTimer: null
+  };
+
+  function tileFor(id) {
+    return $('call-stage').querySelector('[data-id="' + id + '"]');
+  }
+
+  function ensureTile(id, num, me) {
+    var el = tileFor(id);
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'tile' + (me ? ' me' : '');
+    el.dataset.id = id;
+
+    var video = document.createElement('video');
+    video.autoplay = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    if (me) video.muted = true; // never play your own mic back
+    el.appendChild(video);
+
+    // Sound gets its own element. A <video> that is display:none in an audio
+    // call is not a reliable way to play audio on a phone.
+    var audio = document.createElement('audio');
+    audio.autoplay = true;
+    audio.playsInline = true;
+    audio.setAttribute('playsinline', '');
+    if (me) audio.muted = true;
+    el.appendChild(audio);
+
+    var badge = document.createElement('span');
+    badge.className = 'num';
+    badge.textContent = num;
+    el.appendChild(badge);
+
+    var avatar = document.createElement('div');
+    avatar.className = 'tile-avatar';
+    avatar.innerHTML =
+      '<svg viewBox="0 0 64 64" fill="currentColor">' +
+      '<path d="M49 19 L64 27 L48 31 Z"/><circle cx="44" cy="25" r="8"/>' +
+      '<path d="M46 33 C42 42 34 49 24 53 L8 60 L24 58 C36 53 44 44 48 34 Z"/>' +
+      '<path d="M40 22 C34 14 26 9 16 6 L22 14 L10 10 L18 19 L6 17 C14 26 27 31 39 31 Z"/>' +
+      '</svg>';
+    el.appendChild(avatar);
+
+    var ring = document.createElement('div');
+    ring.className = 'ring';
+    el.appendChild(ring);
+
+    if (me) {
+      var you = document.createElement('span');
+      you.className = 'you';
+      you.textContent = 'you';
+      el.appendChild(you);
+    } else {
+      var mic = document.createElement('button');
+      mic.type = 'button';
+      mic.className = 'tile-mic';
+      mic.title = 'Silence this person on this device';
+      mic.setAttribute('aria-label', 'Silence this person on this device');
+      mic.innerHTML = MIC_ON;
+      mic.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        toggleSilence(id);
+      });
+      el.appendChild(mic);
+    }
+    $('call-stage').appendChild(el);
+    return el;
+  }
+
+  function callTile(id, stream, num, me) {
+    var el = ensureTile(id, num, me);
+    if (!stream) return el;
+    var video = el.querySelector('video');
+    var audio = el.querySelector('audio');
+    if (video && video.srcObject !== stream) {
+      video.srcObject = stream;
+      video.play().catch(function () {});
+    }
+    if (audio && audio.srcObject !== stream) {
+      audio.srcObject = stream;
+      audio.play().catch(function () {});
+    }
+    return el;
+  }
+
+  // Silencing someone happens on this device: in a peer-to-peer room there is no
+  // host and no server that could switch another person's microphone off.
+  function toggleSilence(id) {
+    var el = tileFor(id);
+    if (!el) return;
+    var video = el.querySelector('video');
+    var silenced = !el.classList.contains('silenced');
+    video.muted = silenced;
+    el.classList.toggle('silenced', silenced);
+    var btn = el.querySelector('.tile-mic');
+    if (btn) {
+      btn.innerHTML = silenced ? MIC_OFF : MIC_ON;
+      btn.title = silenced ? 'Unmute this person on this device' : 'Silence this person on this device';
+    }
+    if (silenced) {
+      el.classList.remove('speaking');
+      el.style.setProperty('--lvl', '0');
+    }
+  }
+
+  // The biggest square tiles that fit, centred: one person fills the screen,
+  // two stack, four make a 2x2, and so on.
+  function layout() {
+    var stage = $('call-stage');
+    // The shape is decided from what is happening in the room, whether or not the
+    // screen is showing. The sizes can only be measured when it is.
+    stage.classList.toggle('video-mode', call.video);
+    stage.classList.toggle('audio-mode', !call.video);
+    if ($('callui').classList.contains('hidden')) return;
+    var n = Math.max(1, call.parts.size);
+    var rect = stage.getBoundingClientRect();
+    var pad = 12;
+    var gap = 10;
+    var w = Math.max(80, rect.width - pad * 2);
+    var h = Math.max(80, rect.height - pad * 2);
+    var best = null;
+    for (var cols = 1; cols <= n; cols++) {
+      var rows = Math.ceil(n / cols);
+      var cw = (w - gap * (cols - 1)) / cols;
+      var ch = (h - gap * (rows - 1)) / rows;
+      var size = Math.min(cw, ch);
+      if (!call.video) size = Math.min(size, 190); // circles do not need the whole screen
+      if (!best || size > best.size) best = { cols: cols, rows: rows, size: size };
+    }
+    var px = Math.floor(best.size);
+    stage.style.gridTemplateColumns = 'repeat(' + best.cols + ', ' + px + 'px)';
+    stage.style.gridTemplateRows = 'repeat(' + best.rows + ', ' + px + 'px)';
+  }
+
+  // A camera takes a moment to start producing frames; re-check a few times so the
+  // grid cannot be left in the wrong shape.
+  function relayoutSoon() {
+    [120, 400, 900, 1600].forEach(function (ms) { setTimeout(relayout, ms); });
+  }
+
+  function relayout() {
+    call.video = anyLiveVideo();
+    // In a video call, whoever is not sending a picture gets the logo and their
+    // number instead of a black rectangle.
+    call.parts.forEach(function (part, id) {
+      var el = tileFor(id);
+      if (!el) return;
+      // the seat can arrive after the tile was made: keep the two in step
+      if (id !== 'self' && state.engine) {
+        var seat = state.engine.seatOf(id);
+        if (seat != null && part.num !== seat) {
+          part.num = seat;
+          var badge = el.querySelector('.num');
+          if (badge) badge.textContent = seat;
+        }
+      }
+      var hasVideo =
+        id === 'self' ? selfHasVideo() : !part.camOff && streamHasVideo(part.stream);
+      el.classList.toggle('no-video', !hasVideo);
+    });
+    layout();
+    updateCallButtons();
+    // Remote audio travels through a <video> element that is hidden in an audio
+    // call; a play() that failed while hidden is retried here.
+    call.parts.forEach(function (part, id) {
+      var el = tileFor(id);
+      var v = el && el.querySelector('video');
+      if (v && v.srcObject && v.paused) v.play().catch(function () {});
+    });
+    var n = call.parts.size;
+    $('call-title').textContent =
+      (call.video ? t('videoCall') : t('audioCall')) + (n > 1 ? ' · ' + n + ' ' + t('people') : '');
+  }
+
+  function meterFor(id, stream) {
+    if (!stream) return;
+    if (!call.actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      call.actx = new AC();
+    }
+    if (call.actx.state === 'suspended') call.actx.resume().catch(function () {});
+    var prev = call.meters.get(id);
+    if (prev && prev.stream === stream) return;
+    if (prev) {
+      try { prev.src.disconnect(); } catch (e) {}
+    }
+    try {
+      var src = call.actx.createMediaStreamSource(stream);
+      var an = call.actx.createAnalyser();
+      an.fftSize = 512;
+      an.smoothingTimeConstant = 0.75;
+      src.connect(an);
+      call.meters.set(id, { src: src, an: an, stream: stream });
+    } catch (e) {
+      /* a stream with no audio track */
+    }
+  }
+
+  function applyLevels() {
+    call.meters.forEach(function (m, id) {
+      var el = tileFor(id);
+      if (!el || el.classList.contains('silenced')) return;
+      var buf = new Uint8Array(m.an.fftSize);
+      m.an.getByteTimeDomainData(buf);
+      var sum = 0;
+      for (var i = 0; i < buf.length; i++) {
+        var v = (buf[i] - 128) / 128;
+        sum += v * v;
+      }
+      var level = Math.min(1, Math.sqrt(sum / buf.length) * 5.5);
+      el.style.setProperty('--lvl', level.toFixed(2));
+      var speaking = level > 0.14;
+      if (speaking !== el.classList.contains('speaking')) el.classList.toggle('speaking', speaking);
+    });
+  }
+
+  function startLevels() {
+    if (call.raf) return;
+    var tick = function () {
+      if (!call.active) {
+        call.raf = null;
+        return;
+      }
+      var now = performance.now();
+      if (now - call.lastLevel > 70) {
+        call.lastLevel = now;
+        applyLevels();
+      }
+      call.raf = requestAnimationFrame(tick);
+    };
+    call.raf = requestAnimationFrame(tick);
+  }
+
+  function startTimer() {
+    if (!call.startedAt) call.startedAt = Date.now();
+    clearInterval(call.timer);
+    call.timer = setInterval(function () {
+      var sec = Math.floor((Date.now() - call.startedAt) / 1000);
+      $('call-timer').textContent = ('0' + Math.floor(sec / 60)).slice(-2) + ':' + ('0' + (sec % 60)).slice(-2);
+    }, 500);
+  }
+
+  function updateCallButtons() {
+    // The icon for the kind of call you are in lights up: camera on, the video
+    // icon; camera off, the phone icon. Neither lights up when you are not in a
+    // call, even if the room has one running.
+    var mineVideo = !!(
+      call.sending &&
+      call.local &&
+      call.local.getVideoTracks().some(function (t) { return t.enabled; })
+    );
+    $('video').classList.toggle('active', mineVideo);
+    $('call').classList.toggle('active', !!call.sending && !mineVideo);
+    $('call-hint').classList.toggle('hidden', !call.active || call.sending);
+    $('btn-mic').classList.toggle('hidden', !call.sending);
+    $('btn-cam').classList.toggle('hidden', !call.sending);
+  }
+
+  function openCall() {
+    $('callui').classList.remove('hidden');
+    call.parts.forEach(function (part, id) {
+      var el = tileFor(id);
+      var v = el && el.querySelector('video');
+      if (v && v.srcObject && v.paused) v.play().catch(function () {});
+    });
+    // Measure once it is on screen, otherwise the grid keeps the sizes it had
+    // when it was hidden (tiny).
+    requestAnimationFrame(function () { layout(); });
+  }
+
+  function beginCallUI() {
+    if (!call.active) {
+      call.active = true;
+      call.startedAt = Date.now();
+      startTimer();
+    }
+    openCall();
+    relayout();
+    updateCallButtons();
+  }
+
+  async function startCall(withVideo) {
+    if (!state.engine || !state.engine.livePeerIds().length) {
+      toast(t('nobody'));
+      return;
+    }
+    if (!state.engine.openPeerIds().length) {
+      toast(t('needDirect'));
+      return;
+    }
+    if (call.sending) return openCall();
+    try {
+      var stream = await state.engine.startCall({ video: !!withVideo });
+      call.local = stream;
+      call.sending = true;
+      if (withVideo) call.video = true;
+      if (!call.active) {
+        call.active = true;
+        call.startedAt = Date.now();
+        startTimer();
+      }
+      var mine = state.engine.myNum != null ? state.engine.myNum : 1;
+      call.parts.set('self', { num: mine });
+      call.told = new Set(); // nobody has been answered yet
+      hideInvite();
+      call.onCall.clear();
+      // Announce again now that I am really in the call: the first announce went
+      // out before this flag was set, so a reply could have been ignored.
+      // 'ask' makes everyone answer with who is in the call. Answers do not carry
+      // 'ask', so the exchange stops after one round. Asking twice means one lost
+      // packet cannot leave me with a half-empty grid.
+      var ask = function () {
+        if (!state.engine || !call.sending) return;
+        state.engine.sendPacket({ t: 'call', on: true, video: !!call.local.getVideoTracks()[0], ask: true });
+      };
+      ask();
+      // Keep asking until everyone who is in the call is in my grid. This is what
+      // makes joining reliable instead of hopeful.
+      clearInterval(call.syncTimer);
+      var tries = 0;
+      call.syncTimer = setInterval(function () {
+        if (!call.sending || !state.engine) { clearInterval(call.syncTimer); return; }
+        var want = state.engine.livePeerIds().length;
+        if (call.parts.size - 1 >= want || ++tries > 10) { clearInterval(call.syncTimer); return; }
+        ask();
+      }, 900);
+      callTile('self', stream, mine, true);
+      // Sound that arrived before I joined was never attached to a tile, because
+      // I was not in the call then. Attach it now.
+      state.engine.peerIds().forEach(function (id) {
+        var p = state.engine.peers.get(id);
+        if (p && p.stream && streamIsLive(p.stream)) onPeerStream(id, p.stream);
+      });
+      $('btn-cam').classList.toggle('off', !withVideo);
+      meterFor('self', stream);
+      startLevels();
+      openCall();
+      relayout();
+      relayoutSoon(); // the camera takes a moment to produce frames
+      updateCallButtons();
+    } catch (e) {
+      toast(t('micCamDown') + (e.message || e));
+    }
+  }
+
+  function removeParticipant(id) {
+    var el = tileFor(id);
+    if (el) el.remove();
+    call.parts.delete(id);
+    var m = call.meters.get(id);
+    if (m) {
+      try { m.src.disconnect(); } catch (e) {}
+      call.meters.delete(id);
+    }
+    if (!call.active) return;
+    if (call.parts.size <= 1) {
+      // Everybody else is gone: a call with one person in it ends by itself.
+      clearTimeout(call.endTimer);
+      call.endTimer = setTimeout(function () {
+        if (call.active && call.parts.size <= 1) hangUp();
+      }, 600);
+      return;
+    }
+    relayout();
+  }
+
+  function hangUp() {
+    clearTimeout(call.endTimer);
+    clearInterval(call.syncTimer);
+    call.told = new Set();
+    var wasSending = call.sending;
+    call.active = false;
+    call.sending = false;
+    call.video = false;
+    call.local = null;
+    var stillOnCall = Array.from(call.parts.keys()).filter(function (id) { return id !== 'self'; });
+    call.parts.clear();
+    call.next = 2;
+    call.startedAt = 0;
+    clearInterval(call.timer);
+    call.timer = null;
+    if (call.raf) cancelAnimationFrame(call.raf);
+    call.raf = null;
+    call.meters.forEach(function (m) {
+      try { m.src.disconnect(); } catch (e) {}
+    });
+    call.meters.clear();
+    if (call.actx) {
+      try { call.actx.close(); } catch (e) {}
+      call.actx = null;
+    }
+    $('call-stage').innerHTML = '';
+    $('call-timer').textContent = '00:00';
+    $('callui').classList.add('hidden');
+    $('btn-mic').classList.remove('off');
+    $('btn-cam').classList.remove('off');
+    updateCallButtons();
+    if (wasSending && state.engine) state.engine.endCall();
+    // The others are still talking: keep offering to join.
+    if (stillOnCall.length) {
+      call.onCall = new Set(stillOnCall);
+      showInvite();
+    } else {
+      call.onCall.clear();
+      hideInvite();
+    }
+  }
+
+  // A call invite, or the end of one, arrives here.
+  function onCallPacket(pkt, from) {
+    if (pkt.on) {
+      clearTimeout(call.endTimer);
+      // Only people who accepted the call are in it. Everyone else just sees an
+      // invitation that stays until they press Join.
+      if (!call.sending) {
+        call.onCall.add(from);
+        if (pkt.video) call.inviteVideo = true;
+        showInvite();
+        notify('xline', pkt.video ? t('incomingVideo') : t('incomingAudio'));
+        return;
+      }
+      var isNew = !call.parts.has(from);
+      if (isNew) call.parts.set(from, { num: call.next++ });
+      var seat = state.engine.seatOf(from);
+      if (seat != null) call.parts.get(from).num = seat;
+      ensureTile(from, call.parts.get(from).num, false);
+      // Somebody just joined and cannot know who else is in the call: answer them
+      // once, the first time they appear in my call. Their reply adds me to their
+      // list, and the exchange stops there because I am no longer new to them.
+      if (state.engine && (isNew || pkt.ask)) {
+        call.told.add(from);
+        state.engine.sendCallState(from);
+      }
+      relayout();
+      updateCallButtons();
+    } else {
+      call.told.delete(from);
+      call.onCall.delete(from);
+      if (!call.onCall.size && !call.sending) hideInvite();
+      removeParticipant(from);
+    }
+  }
+
+  function showInvite() {
+    var el = $('call-invite');
+    if (!el) return;
+    var n = call.onCall.size;
+    $('call-invite-text').textContent =
+      (call.inviteVideo ? t('videoCall') : t('audioCall')) + ' · ' + t('callRunning') + ' · ' +
+      n + ' ' + (n === 1 ? t('person') : t('people'));
+    el.classList.remove('hidden');
+  }
+
+  function hideInvite() {
+    var el = $('call-invite');
+    if (el) el.classList.add('hidden');
+    call.inviteVideo = false;
+  }
+
+  // A track counts as carrying media only if it is live, unmuted and switched on.
+  // `enabled` is what the camera button flips, and it does not touch `muted`.
+  function trackLive(t) {
+    return !!t && t.readyState === 'live' && !t.muted && t.enabled !== false;
+  }
+  function streamIsLive(stream) {
+    return !!stream && stream.getTracks().some(trackLive);
+  }
+  function streamHasVideo(stream) {
+    return !!stream && stream.getVideoTracks().some(trackLive);
+  }
+  function selfHasVideo() {
+    return !!(call.local && call.local.getVideoTracks().some(trackLive));
+  }
+  // Any camera in the room turns the whole call into a video call; when the last
+  // one is switched off it goes back to circles.
+  function anyLiveVideo() {
+    if (selfHasVideo()) return true;
+    var found = false;
+    call.parts.forEach(function (part, id) {
+      if (found || id === 'self' || part.camOff) return;
+      if (streamHasVideo(part.stream)) found = true;
+    });
+    return found;
+  }
+
+  function onPeerStream(id, stream) {
+    if (!call.sending) {
+      // I am not in the call. Sound from someone else only means a call is
+      // running: offer to join, never open the call screen behind my back.
+      if (streamIsLive(stream)) {
+        call.onCall.add(id);
+        if (streamHasVideo(stream)) call.inviteVideo = true;
+        showInvite();
+      }
+      return;
+    }
+    if (!call.parts.has(id)) call.parts.set(id, { num: call.next++ });
+    var seat = state.engine.seatOf(id);
+    if (seat != null) call.parts.get(id).num = seat;
+    call.parts.get(id).stream = stream;
+    callTile(id, stream, call.parts.get(id).num, false);
+    meterFor(id, stream);
+    startLevels();
+    relayout();
+    updateCallButtons();
+  }
+
+  /* ---- photos and files ---- */
+
+  var FILE_ICON = '<span class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>';
+
+  function fileBubble(mine, name, size) {
+    var el = document.createElement('div');
+    el.className = 'msg ' + (mine ? 'mine' : 'theirs');
+    var card = document.createElement('div');
+    card.className = 'filecard';
+    card.innerHTML = FILE_ICON;
+    var text = document.createElement('div');
+    text.className = 'ftext';
+    var n = document.createElement('div');
+    n.className = 'fname';
+    n.textContent = name;
+    var m = document.createElement('div');
+    m.className = 'fmeta';
+    m.textContent = bytes(size);
+    text.appendChild(n);
+    text.appendChild(m);
+    card.appendChild(text);
+    el.appendChild(card);
+    var bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.appendChild(document.createElement('span'));
+    el.appendChild(bar);
+    $('log').appendChild(el);
+    scrollLog();
+    return el;
+  }
+
+  function renderFile(el, info) {
+    var isImage = (info.mime || '').indexOf('image/') === 0;
+    var url = URL.createObjectURL(info.blob);
+    el.innerHTML = '';
+    if (isImage) {
+      var img = document.createElement('img');
+      img.className = 'photo';
+      img.src = url;
+      img.alt = info.name;
+      img.addEventListener('click', function () { openViewer(url, info.name); });
+      el.appendChild(img);
+    } else {
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = info.name;
+      var card = document.createElement('div');
+      card.className = 'filecard';
+      card.innerHTML = FILE_ICON;
+      var text = document.createElement('div');
+      text.className = 'ftext';
+      var n = document.createElement('div');
+      n.className = 'fname';
+      n.textContent = info.name;
+      var m = document.createElement('div');
+      m.className = 'fmeta';
+      m.textContent = bytes(info.size) + ' · tap to save';
+      text.appendChild(n);
+      text.appendChild(m);
+      card.appendChild(text);
+      link.appendChild(card);
+      el.appendChild(link);
+    }
+    var meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.innerHTML = clock(info.ts || Date.now()) + LOCK_SVG;
+    el.appendChild(meta);
+    scrollLog();
+  }
+
+  async function sendFiles(list) {
+    if (!state.engine || !state.engine.livePeerIds().length) return toast(t('nobody'));
+    if (!state.engine.openPeerIds().length) return toast(t('filesNeedDirect'));
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i];
+      if (f.size > 40 * 1024 * 1024) {
+        toast(t('fileTooBig'));
+        continue;
+      }
+      var id = PSC.crypto.randId();
+      var el = fileBubble(true, f.name, f.size);
+      el.dataset.fid = id;
+      try {
+        await state.engine.sendFile(f, id);
+        renderFile(el, { name: f.name, size: f.size, mime: f.type, blob: f, ts: Date.now() });
+      } catch (e) {
+        var fm = el.querySelector('.fmeta');
+        if (fm) fm.textContent = e.message || 'failed';
+      }
+    }
+  }
+
+  /* ---- voice notes ---- */
+
+  function stopRecording(send) {
+    if (!state.recording || !state.recorder) return;
+    state.recording = false;
+    clearInterval(state.recordTimer);
+    $('record').classList.remove('recording');
+    state.recorder._send = send;
+    if (state.recorder.state !== 'inactive') state.recorder.stop();
+  }
+
+  async function toggleRecording() {
+    if (state.recording) return stopRecording(true);
+    if (!state.engine || !state.engine.livePeerIds().length) {
+      toast(t('nobody'));
+      return;
+    }
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      toast(t('micDown') + (e.message || e));
+      return;
+    }
+    var mime = 'audio/webm';
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported && !MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+      mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '';
+    }
+    var rec;
+    try {
+      rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : undefined);
+    } catch (e) {
+      toast(t('noRecorder'));
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      return;
+    }
+    var chunks = [];
+    state.recorder = rec;
+    state.recording = true;
+    state.recordStart = Date.now();
+    $('record').classList.add('recording');
+    state.recordTimer = setInterval(function () {
+      var ms = Date.now() - state.recordStart;
+      $('typing').textContent = 'recording ' + dur(ms) + ' · tap the mic to send';
+      if (ms > 60000) stopRecording(true);
+    }, 500);
+    rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    rec.onstop = function () {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      $('typing').textContent = '';
+      if (!rec._send) return;
+      var blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+      if (!blob.size) return;
+      if (blob.size > 220000) return toast(t('voiceTooLong'));
+      var ms = Date.now() - state.recordStart;
+      var reader = new FileReader();
+      reader.onload = function () {
+        state.engine.sendVoice(reader.result, ms);
+        addMessage({ voice: reader.result, ms: ms, ts: Date.now(), mine: true });
+      };
+      reader.readAsDataURL(blob);
+    };
+    rec.start();
+  }
+
+  /* ---- language ---- */
+
+  var STRINGS = {
+    en: {
+      key: 'Key', show: 'Show', hide: 'Hide', enter: 'Enter',
+      advanced: 'Advanced', language: 'Language', server: 'Signaling server',
+      relay: 'Allow a relay when a direct connection is impossible',
+      done: 'Done', cancel: 'Cancel', message: 'Message', room: 'Room',
+      waiting: 'Waiting for someone', waitingSub: 'Anyone with the same key joins automatically.',
+      connecting: 'Connecting…', connectingSub: 'Reaching the server.',
+      notConnected: 'not connected', nobody: 'Nobody is connected yet.',
+      audioCall: 'Audio call', videoCall: 'Video call', people: 'people',
+      join: 'Join', joinCam: 'Join with camera',
+      peopleTitle: 'People', remove: 'Remove', save: 'Save', close: 'Close', saved: 'Saved',
+      you: 'you', camUnavailable: 'Camera unavailable',
+      needDirect: 'Calls need a direct connection — this network is relayed.',
+      removedByRoom: 'You were removed from this room',
+      rekeyed: 'Room re-keyed — the removed device cannot follow',
+      someoneJoined: 'Someone joined with your key',
+      notifyJoined: 'Someone joined your room',
+      incomingAudio: 'Incoming audio call', incomingVideo: 'Incoming video call',
+      callRunning: 'call in progress', waitingOthers: 'waiting for the others',
+      votesOf: '{n} of {m}', signalingLost: 'Signaling lost · reconnecting…',
+      peerConnected: 'peer connected', peersConnected: 'peers connected', relayed: 'relayed',
+      roomOpened: 'Room opened', person: 'person',
+      extraServers: 'Extra connection servers',
+      iceHint: 'One per line. A relay makes calls work between two mobile networks.',
+      runDiag: 'Run diagnostics', changeServer: 'Change server',
+      copyDetails: 'Copy connection details', testDevice: 'Test this device',
+      testRelay: 'Test the relay', rtcHelp: 'How to turn WebRTC back on',
+      startVideo: 'Start a video call', startAudio: 'Start an audio call',
+      leaveRoomBtn: 'Leave the room', sendFile: 'Send a photo or a file',
+      recordVoice: 'Record a voice note', send: 'Send', backToChat: 'Back to the chat',
+      muteMic: 'Mute my microphone', camOffBtn: 'Turn my camera off',
+      leaveCall: 'Leave the call', showKey: 'Show key',
+      privateRoom: 'Private room', callInProgress: 'Call in progress',
+      micCamDown: 'Microphone or camera unavailable: ',
+      filesNeedDirect: 'Photos and files need a direct connection.',
+      fileTooBig: 'That file is larger than 40 MB.',
+      micDown: 'Microphone unavailable: ',
+      noRecorder: 'This browser cannot record audio.',
+      voiceTooLong: 'That voice note is too long to send.',
+      copied: 'Details copied — paste them to whoever is helping',
+      copyFailed: 'Could not copy: ',
+      verified: 'Secure channel verified · forward secrecy on',
+      reachingServer: 'Connecting to the signaling server…',
+      relayedLine: 'No direct path — messages are relayed, still encrypted',
+      peerLeft: 'A peer left'
+    },
+    fr: {
+      key: 'Clé', show: 'Voir', hide: 'Cacher', enter: 'Entrer',
+      advanced: 'Avancé', language: 'Langue', server: 'Serveur de signalisation',
+      relay: 'Autoriser un relais quand la connexion directe est impossible',
+      done: 'Terminé', cancel: 'Annuler', message: 'Message', room: 'Salon',
+      waiting: "En attente de quelqu'un", waitingSub: 'Toute personne avec la même clé rejoint automatiquement.',
+      connecting: 'Connexion…', connectingSub: 'Contact du serveur.',
+      notConnected: 'non connecté', nobody: "Personne n'est connecté pour l'instant.",
+      audioCall: 'Appel audio', videoCall: 'Appel vidéo', people: 'personnes',
+      join: 'Rejoindre', joinCam: 'Rejoindre avec caméra',
+      peopleTitle: 'Participants', remove: 'Retirer', save: 'Enregistrer', close: 'Fermer', saved: 'Enregistré',
+      you: 'vous', camUnavailable: 'Caméra indisponible',
+      needDirect: 'Les appels exigent une connexion directe — ce réseau passe par un relais.',
+      removedByRoom: 'Vous avez été retiré de ce salon',
+      rekeyed: 'Salon renouvelé — l’appareil retiré ne peut pas suivre',
+      someoneJoined: "Quelqu'un a rejoint avec votre clé",
+      notifyJoined: "Quelqu'un a rejoint votre salon",
+      incomingAudio: 'Appel audio entrant', incomingVideo: 'Appel vidéo entrant',
+      callRunning: 'appel en cours', waitingOthers: 'en attente des autres',
+      votesOf: '{n} sur {m}', signalingLost: 'Signal perdu · reconnexion…',
+      peerConnected: 'pair connecté', peersConnected: 'pairs connectés', relayed: 'relais',
+      roomOpened: 'Salon ouvert', person: 'personne',
+      extraServers: 'Serveurs de connexion supplémentaires',
+      iceHint: 'Un par ligne. Un relais fait fonctionner les appels entre deux réseaux mobiles.',
+      runDiag: 'Lancer le diagnostic', changeServer: 'Changer de serveur',
+      copyDetails: 'Copier les détails de connexion', testDevice: 'Tester cet appareil',
+      testRelay: 'Tester le relais', rtcHelp: 'Comment réactiver WebRTC',
+      startVideo: 'Démarrer un appel vidéo', startAudio: 'Démarrer un appel audio',
+      leaveRoomBtn: 'Quitter le salon', sendFile: 'Envoyer une photo ou un fichier',
+      recordVoice: 'Enregistrer un message vocal', send: 'Envoyer', backToChat: 'Retour au chat',
+      muteMic: 'Couper mon micro', camOffBtn: 'Couper ma caméra',
+      leaveCall: "Quitter l'appel", showKey: 'Voir la clé',
+      privateRoom: 'Salon privé', callInProgress: 'Appel en cours',
+      micCamDown: 'Micro ou caméra indisponible : ',
+      filesNeedDirect: 'Les photos et fichiers exigent une connexion directe.',
+      fileTooBig: 'Ce fichier dépasse 40 Mo.',
+      micDown: 'Micro indisponible : ',
+      noRecorder: 'Ce navigateur ne peut pas enregistrer l\u2019audio.',
+      voiceTooLong: 'Ce message vocal est trop long pour être envoyé.',
+      copied: 'Détails copiés — collez-les à la personne qui vous aide',
+      copyFailed: 'Copie impossible : ',
+      verified: 'Canal sécurisé vérifié · confidentialité persistante active',
+      reachingServer: 'Connexion au serveur de signalisation…',
+      relayedLine: 'Pas de chemin direct — les messages passent par un relais, toujours chiffrés',
+      peerLeft: 'Un pair est parti'
+    },
+    es: {
+      key: 'Clave', show: 'Ver', hide: 'Ocultar', enter: 'Entrar',
+      advanced: 'Avanzado', language: 'Idioma', server: 'Servidor de señalización',
+      relay: 'Permitir un relé cuando la conexión directa es imposible',
+      done: 'Listo', cancel: 'Cancelar', message: 'Mensaje', room: 'Sala',
+      waiting: 'Esperando a alguien', waitingSub: 'Cualquiera con la misma clave se une automáticamente.',
+      connecting: 'Conectando…', connectingSub: 'Contactando con el servidor.',
+      notConnected: 'sin conexión', nobody: 'Todavía no hay nadie conectado.',
+      audioCall: 'Llamada de audio', videoCall: 'Llamada de vídeo', people: 'personas',
+      join: 'Unirse', joinCam: 'Unirse con cámara',
+      peopleTitle: 'Participantes', remove: 'Quitar', save: 'Guardar', close: 'Cerrar', saved: 'Guardado',
+      you: 'tú', camUnavailable: 'Cámara no disponible',
+      needDirect: 'Las llamadas necesitan una conexión directa — esta red usa un relé.',
+      removedByRoom: 'Te han quitado de esta sala',
+      rekeyed: 'Sala renovada — el dispositivo quitado no puede seguir',
+      someoneJoined: 'Alguien se unió con tu clave',
+      notifyJoined: 'Alguien se unió a tu sala',
+      incomingAudio: 'Llamada de audio entrante', incomingVideo: 'Llamada de vídeo entrante',
+      callRunning: 'llamada en curso', waitingOthers: 'esperando a los demás',
+      votesOf: '{n} de {m}', signalingLost: 'Señal perdida · reconectando…',
+      peerConnected: 'par conectado', peersConnected: 'pares conectados', relayed: 'relé',
+      roomOpened: 'Sala abierta', person: 'persona',
+      extraServers: 'Servidores de conexión adicionales',
+      iceHint: 'Uno por línea. Un relé hace que las llamadas funcionen entre dos redes móviles.',
+      runDiag: 'Ejecutar diagnóstico', changeServer: 'Cambiar de servidor',
+      copyDetails: 'Copiar datos de conexión', testDevice: 'Probar este dispositivo',
+      testRelay: 'Probar el relé', rtcHelp: 'Cómo volver a activar WebRTC',
+      startVideo: 'Iniciar llamada de vídeo', startAudio: 'Iniciar llamada de audio',
+      leaveRoomBtn: 'Salir de la sala', sendFile: 'Enviar una foto o un archivo',
+      recordVoice: 'Grabar una nota de voz', send: 'Enviar', backToChat: 'Volver al chat',
+      muteMic: 'Silenciar mi micrófono', camOffBtn: 'Apagar mi cámara',
+      leaveCall: 'Salir de la llamada', showKey: 'Ver la clave',
+      privateRoom: 'Sala privada', callInProgress: 'Llamada en curso',
+      micCamDown: 'Micrófono o cámara no disponible: ',
+      filesNeedDirect: 'Las fotos y archivos necesitan una conexión directa.',
+      fileTooBig: 'Ese archivo supera los 40 MB.',
+      micDown: 'Micrófono no disponible: ',
+      noRecorder: 'Este navegador no puede grabar audio.',
+      voiceTooLong: 'Esa nota de voz es demasiado larga para enviarla.',
+      copied: 'Datos copiados — pégalos a quien te esté ayudando',
+      copyFailed: 'No se pudo copiar: ',
+      verified: 'Canal seguro verificado · confidencialidad persistente activa',
+      reachingServer: 'Conectando con el servidor de señalización…',
+      relayedLine: 'Sin camino directo — los mensajes van por un relé, siempre cifrados',
+      peerLeft: 'Un par se ha ido'
+    },
+    hi: {
+      key: 'कुंजी', show: 'दिखाएँ', hide: 'छिपाएँ', enter: 'प्रवेश',
+      advanced: 'उन्नत', language: 'भाषा', server: 'सिग्नलिंग सर्वर',
+      relay: 'जब सीधा कनेक्शन संभव न हो तो रिले की अनुमति दें',
+      done: 'हो गया', cancel: 'रद्द करें', message: 'संदेश', room: 'कमरा',
+      waiting: 'किसी का इंतज़ार है', waitingSub: 'एक ही कुंजी वाले लोग अपने आप जुड़ जाते हैं।',
+      connecting: 'कनेक्ट हो रहा है…', connectingSub: 'सर्वर तक पहुँच रहा है।',
+      notConnected: 'कनेक्ट नहीं है', nobody: 'अभी तक कोई कनेक्ट नहीं हुआ है।',
+      audioCall: 'ऑडियो कॉल', videoCall: 'वीडियो कॉल', people: 'लोग',
+      join: 'जुड़ें', joinCam: 'कैमरे के साथ जुड़ें',
+      peopleTitle: 'लोग', remove: 'हटाएँ', save: 'सहेजें', close: 'बंद करें', saved: 'सहेजा गया',
+      you: 'आप', camUnavailable: 'कैमरा उपलब्ध नहीं',
+      needDirect: 'कॉल के लिए सीधा कनेक्शन चाहिए — यह नेटवर्क रिले से चल रहा है।',
+      removedByRoom: 'आपको इस कमरे से हटा दिया गया है',
+      rekeyed: 'कमरा नया कुंजी से बदला — हटाया गया फ़ोन नहीं जुड़ सकता',
+      someoneJoined: 'कोई आपकी कुंजी से जुड़ा',
+      notifyJoined: 'कोई आपके कमरे में आया',
+      incomingAudio: 'ऑडियो कॉल आ रही है', incomingVideo: 'वीडियो कॉल आ रही है',
+      callRunning: 'कॉल चल रही है', waitingOthers: 'बाकी लोगों का इंतज़ार',
+      votesOf: '{n} में से {m}', signalingLost: 'सिग्नल गया · फिर जोड़ रहे हैं…',
+      peerConnected: 'साथी जुड़ा', peersConnected: 'साथी जुड़े', relayed: 'रिले',
+      roomOpened: 'कमरा खुला', person: 'व्यक्ति',
+      extraServers: 'अतिरिक्त कनेक्शन सर्वर',
+      iceHint: 'एक पंक्ति में एक। रिले दो मोबाइल नेटवर्क के बीच कॉल चलाता है।',
+      runDiag: 'जाँच चलाएँ', changeServer: 'सर्वर बदलें',
+      copyDetails: 'कनेक्शन विवरण कॉपी करें', testDevice: 'इस डिवाइस को जाँचें',
+      testRelay: 'रिले जाँचें', rtcHelp: 'WebRTC फिर से कैसे चालू करें',
+      startVideo: 'वीडियो कॉल शुरू करें', startAudio: 'ऑडियो कॉल शुरू करें',
+      leaveRoomBtn: 'कमरा छोड़ें', sendFile: 'फ़ोटो या फ़ाइल भेजें',
+      recordVoice: 'आवाज़ का संदेश रिकॉर्ड करें', send: 'भेजें', backToChat: 'चैट पर वापस',
+      muteMic: 'माइक बंद करें', camOffBtn: 'कैमरा बंद करें',
+      leaveCall: 'कॉल छोड़ें', showKey: 'कुंजी देखें',
+      privateRoom: 'निजी कमरा', callInProgress: 'कॉल चल रही है',
+      micCamDown: 'माइक या कैमरा उपलब्ध नहीं: ',
+      filesNeedDirect: 'फ़ोटो और फ़ाइलों के लिए सीधा कनेक्शन चाहिए।',
+      fileTooBig: 'यह फ़ाइल 40 MB से बड़ी है।',
+      micDown: 'माइक उपलब्ध नहीं: ',
+      noRecorder: 'यह ब्राउज़र आवाज़ रिकॉर्ड नहीं कर सकता।',
+      voiceTooLong: 'यह आवाज़ संदेश भेजने के लिए बहुत लंबा है।',
+      copied: 'विवरण कॉपी हुआ — जो मदद कर रहे हैं उन्हें भेजें',
+      copyFailed: 'कॉपी नहीं हो सका: ',
+      verified: 'सुरक्षित चैनल सत्यापित · फ़ॉरवर्ड सीक्रेसी चालू',
+      reachingServer: 'सिग्नलिंग सर्वर से जुड़ रहे हैं…',
+      relayedLine: 'सीधा रास्ता नहीं — संदेश रिले से जाते हैं, फिर भी एन्क्रिप्टेड',
+      peerLeft: 'एक साथी चला गया'
+    }
+  };
+  var LANGS = [
+    { code: 'en', label: 'English' },
+    { code: 'fr', label: 'Français' },
+    { code: 'es', label: 'Español' },
+    { code: 'hi', label: 'हिन्दी' }
+  ];
+  var i18n = { lang: 'en', dict: STRINGS.en };
+  function t(k) {
+    return (i18n.dict && i18n.dict[k]) || STRINGS.en[k] || k;
+  }
+
+  function tf(k, a, b) {
+    return t(k).replace('{n}', a).replace('{m}', b);
+  }
+
+  function renderLangList() {
+    var box = $('lang-list');
+    box.innerHTML = '';
+    LANGS.forEach(function (l) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lang-item' + (l.code === i18n.lang ? ' active' : '');
+      var name = document.createElement('span');
+      name.textContent = l.label;
+      var tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = l.code.toUpperCase();
+      b.appendChild(name);
+      b.appendChild(tag);
+      b.addEventListener('click', function () {
+        applyLang(l.code);
+        $('lang-modal').classList.add('hidden');
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function applyLang(code) {
+    i18n.lang = STRINGS[code] ? code : 'en';
+    i18n.dict = STRINGS[i18n.lang];
+    try { localStorage.setItem('xline.lang', i18n.lang); } catch (e) {}
+    document.documentElement.lang = i18n.lang;
+    $('key').placeholder = t('key');
+    $('peek').textContent = $('key').type === 'password' ? t('show') : t('hide');
+    $('enter-label').textContent = t('enter');
+    $('adv-title').textContent = t('advanced');
+    $('adv-server-label').textContent = t('server');
+    $('adv-relay-label').textContent = t('relay');
+    $('adv-close').textContent = t('done');
+    $('lang-title').textContent = t('language');
+    $('lang-close').textContent = t('cancel');
+    $('message').placeholder = t('message');
+    $('room-name').textContent = t('room');
+    $('call-join').textContent = t('join');
+    $('call-join-video').textContent = t('joinCam');
+    $('adv-ice-label').textContent = t('extraServers');
+    $('adv-ice-hint').textContent = t('iceHint');
+    $('btn-diagrun').textContent = t('runDiag');
+    $('btn-change').textContent = t('changeServer');
+    $('btn-diag').textContent = t('copyDetails');
+    $('btn-selftest').textContent = t('testDevice');
+    $('btn-relaytest').textContent = t('testRelay');
+    var sum = document.querySelector('#rtc-help summary');
+    if (sum) sum.textContent = t('rtcHelp');
+    $('video').title = t('startVideo');
+    $('video').setAttribute('aria-label', t('startVideo'));
+    $('call').title = t('startAudio');
+    $('call').setAttribute('aria-label', t('startAudio'));
+    $('exit').title = t('leaveRoomBtn');
+    $('exit').setAttribute('aria-label', t('leaveRoomBtn'));
+    $('attach').title = t('sendFile');
+    $('attach').setAttribute('aria-label', t('sendFile'));
+    $('btn-mic').title = t('muteMic');
+    $('btn-cam').title = t('camOffBtn');
+    $('btn-hang').title = t('leaveCall');
+    $('people-title').textContent = t('peopleTitle');
+    $('people-close').textContent = t('done');
+    $('call-invite-join').textContent = t('join');
+    $('viewer-save').textContent = t('save');
+    $('viewer-close').textContent = t('close');
+    $('fp-chip').title = t('room');
+    $('people').title = t('peopleTitle');
+    $('people').setAttribute('aria-label', t('peopleTitle'));
+    if (call.parts.size && call.onCall.size) showInvite();
+    renderPeople();
+    renderLangList();
+  }
+
+  function hostOf(url) {
+    return String(url).replace(/^wss?:\/\//, '').split('/')[0];
+  }
+
+  function describeTest(r) {
+    if (r.ok) return 'works';
+    var k = r.kinds || {};
+    return 'FAILED (' + r.kind + ', ice ' + r.why + ', host ' + (k.host || 0) +
+      ' srflx ' + (k.srflx || 0) + ' relay ' + (k.relay || 0) + ' v6 ' + (k.v6 || 0) + ')';
+  }
+
+  function testBroker(url) {
+    return new Promise(function (resolve) {
+      var mq;
+      try {
+        mq = new PSC.Mqtt(url);
+      } catch (e) {
+        return resolve(false);
+      }
+      var done = false;
+      var finish = function (ok) {
+        if (done) return;
+        done = true;
+        try { mq.close(); } catch (e) {}
+        resolve(ok);
+      };
+      mq.open().then(function () { finish(true); }).catch(function () { finish(false); });
+      setTimeout(function () { finish(false); }, 9000);
+    });
+  }
+
+  // Answers the only question that matters when a room will not connect:
+  // is it the signaling server, the direct path, or the relay?
+  async function runDiagnostics() {
+    var out = $('diag-out');
+    out.classList.add('on');
+    out.textContent = 'running…';
+    var lines = [];
+    // The app races every broker, so the report has to as well: one dead public
+    // server is not a problem, and saying "NO ANSWER" for it would be misleading.
+    var custom = $('broker').value.trim();
+    var urls = custom ? [custom] : PSC.BROKERS;
+    var answers = await Promise.all(urls.map(testBroker));
+    var okUrls = urls.filter(function (u, i) { return answers[i]; });
+    lines.push(
+      'signaling: ' + (okUrls.length
+        ? 'ok via ' + hostOf(okUrls[0]) + (okUrls.length > 1 ? ' (+' + (okUrls.length - 1) + ' more)' : '')
+        : 'NO ANSWER from ' + urls.length + (urls.length === 1 ? ' server' : ' servers'))
+    );
+    out.textContent = lines.join('\n');
+
+    var plain = await deviceTest({ servers: [] });
+    lines.push('direct (host only): ' + describeTest(plain));
+    out.textContent = lines.join('\n');
+
+    var stun = await deviceTest({ servers: STUN });
+    lines.push('through STUN: ' + describeTest(stun));
+    out.textContent = lines.join('\n');
+
+    var relay = await deviceTest({ relayOnly: true });
+    lines.push('through relay: ' + describeTest(relay));
+    var verdict;
+    if (plain.ok || stun.ok) {
+      verdict = 'A direct connection is possible on this network.' +
+        ((plain.kinds.v6 || 0) > 0
+          ? ' IPv6 addresses are available, which is what lets two phones on mobile data connect without a relay.'
+          : '') +
+        (relay.ok
+          ? ' A relay works too, so calls will connect across different networks.'
+          : ' No relay is reachable, so a call between two different mobile networks may still fail.');
+    } else if (relay.ok) {
+      verdict = 'Only the relay works here: calls will go through it.';
+    } else if ((plain.kinds.host || 0) > 0 && /new/.test(plain.why)) {
+      verdict =
+        'Your browser offers local addresses but nothing ever connects with them: it is hiding ' +
+        'them behind a .local name (mDNS). In Chrome or Edge open ' +
+        'chrome://flags/#enable-webrtc-hide-local-ips-with-mdns, set it to Disabled, restart the ' +
+        'browser and run this again.';
+    } else {
+      verdict = 'Nothing connects here right now — that is the network, not the app.';
+    }
+    out.textContent = lines.join('\n') + '\n\n' + verdict;
+  }
+
+  /* ---- unlock ---- */
+
+  function strengthOf(v) {
+    var s = 0;
+    if (v.length >= 8) s++;
+    if (v.length >= 14) s++;
+    if (v.length >= 22) s++;
+    if (/[^a-zA-Z0-9]/.test(v) || /\d/.test(v)) s++;
+    return Math.min(s, 4);
+  }
+  function paintStrength() {
+    var s = strengthOf($('key').value);
+    var bar = $('strength-bar');
+    bar.style.width = (s / 4) * 100 + '%';
+    bar.style.background = s <= 1 ? '#f0736b' : s === 2 ? '#e0b04a' : s === 3 ? '#4fd1c5' : '#5fe0d2';
+  }
+
+  async function unlock(ev) {
+    ev.preventDefault();
+    var key = $('key').value.trim();
+    var status = $('unlock-status');
+    status.classList.remove('error');
+    if (key.length < 6) {
+      status.textContent = 'Use at least 6 characters.';
+      status.classList.add('error');
+      return;
+    }
+    $('enter').disabled = true;
+    $('enter-label').textContent = 'Deriving key…';
+    $('spinner').classList.remove('hidden');
+    try {
+      state.pass = key; // kept in memory only: needed if the room ever re-keys
+      askNotifyPermission();
+      ensureNotifyChannel();
+      state.secret = await PSC.crypto.deriveSecret(key);
+      state.baseRoom = state.secret.roomId;
+      // If this code was re-keyed (somebody was removed), follow the same chain,
+      // otherwise the people who stayed would come back to the old room.
+      var chain = [];
+      try { chain = JSON.parse(localStorage.getItem('xline.rot.' + state.baseRoom) || '[]'); } catch (e) {}
+      if (chain.length) {
+        state.pass = key + chain.map(function (x) { return '#' + x; }).join('');
+        state.secret = await PSC.crypto.deriveSecret(state.pass);
+      }
+      var custom = $('broker').value.trim();
+      state.brokers = custom ? [custom] : null;
+
+      state.diag = { server: '', peers: 0, ice: {}, link: {}, peersSeen: 0 };
+      var remembered = null;
+      try { remembered = localStorage.getItem('xline.seat.' + state.secret.roomId); } catch (e) {}
+      state.engine = new PSC.Engine({
+        useStun: true,
+        useTurn: $('turn').checked,
+        iceServers: iceServersFor(true, $('turn').checked).concat(parseIceLines($('custom-ice').value))
+      });
+      if (remembered != null && remembered !== '') {
+        var num = parseInt(remembered, 10);
+        if (isFinite(num) && num >= 0) state.engine.preferredSeat = num;
+      }
+      wire(state.engine);
+
+      $('log').innerHTML = '';
+      $('unlock').classList.add('hidden');
+      $('chat').classList.remove('hidden');
+      $('wait-fp').textContent = state.secret.fingerprint;
+      setStatus(t('reachingServer'), 'busy');
+      waitPanel(t('connecting'), t('connectingSub'), { foot: '' });
+
+      $('enter-label').textContent = 'Connecting…';
+      await state.engine.connect(state.secret, state.brokers, state.pass);
+      sysLine(t('roomOpened') + ' · ' + state.secret.fingerprint);
+    } catch (e) {
+      // Stay in the room and keep trying: the key is good, only the introduction failed.
+      setStatus(t('connecting'), 'busy');
+      autoRetry(e.message || String(e));
+    } finally {
+      $('enter').disabled = false;
+      $('enter-label').textContent = 'Enter chat';
+      $('spinner').classList.add('hidden');
+    }
+  }
+
+  var signalRetry = { timer: null, n: 0 };
+
+  // Retrying is the app's job, not the user's.
+  function autoRetry(lastError) {
+    signalRetry.n++;
+    var wait = Math.min(15000, 1200 * Math.pow(1.5, signalRetry.n - 1));
+    clearTimeout(signalRetry.timer);
+    waitPanel(t('connecting'), 'Reaching the signaling server. It retries by itself — nothing to do.', {
+      foot: 'attempt ' + signalRetry.n + ' · next in ' + Math.round(wait / 1000) + 's' + (lastError ? ' · ' + lastError : '')
+    });
+    signalRetry.timer = setTimeout(function () {
+      if (!state.secret || !state.engine) return;
+      state.engine.connect(state.secret, state.brokers, state.pass).then(function () {
+        signalRetry.n = 0;
+        setStatus(t('waiting'), 'busy');
+        waitPanel(t('waiting'), t('waitingSub'), {});
+      }).catch(function (err) {
+        autoRetry(err.message || String(err));
+      });
+    }, wait);
+  }
+
+  function retrySignal() {
+    if (!state.engine || !state.secret) return;
+    waitPanel(t('connecting'), t('connectingSub'), { foot: '' });
+    state.retries = 0;
+    signalRetry.n = 0;
+    state.engine.peerIds().forEach(function (id) { state.engine.removePeer(id); });
+    state.diag = { server: '', peers: 0, ice: {}, link: {}, peersSeen: 0 };
+    state.engine.connect(state.secret, state.brokers, state.pass).then(function () {
+      waitPanel(t('waiting'), t('waitingSub'), {});
+    }).catch(function (e) {
+      waitPanel('No signaling server', 'Could not reach the server. Check your connection, or set your own in Advanced.', { error: true, foot: e.message || '' });
+    });
+  }
+
+  function backToUnlock() {
+    hideWaitPanel();
+    $('chat').classList.add('hidden');
+    $('unlock').classList.remove('hidden');
+    $('unlock-status').textContent = '';
+    $('unlock-status').classList.remove('error');
+    $('broker').focus();
+  }
+
+  function leaveRoom() {
+    clearTimeout(stuckTimer);
+    hangUp();
+    if (state.engine) state.engine.leave();
+    state.engine = null;
+    state.secret = null;
+    if (state.recording) stopRecording(false);
+    $('log').innerHTML = '';
+    $('typing').textContent = '';
+    hideWaitPanel();
+    $('chat').classList.add('hidden');
+    $('unlock').classList.remove('hidden');
+    $('key').value = '';
+    $('unlock-status').textContent = '';
+    paintStrength();
+  }
+
+  /* ---- bind ---- */
+
+  function bind() {
+    $('key').addEventListener('input', paintStrength);
+    $('peek').addEventListener('click', function () {
+      var f = $('key');
+      f.type = f.type === 'password' ? 'text' : 'password';
+      this.textContent = f.type === 'password' ? t('show') : t('hide');
+    });
+    $('btn-advanced').addEventListener('click', function () {
+      $('adv-modal').classList.remove('hidden');
+    });
+    $('adv-close').addEventListener('click', function () {
+      $('adv-modal').classList.add('hidden');
+    });
+    $('btn-lang').addEventListener('click', function () {
+      renderLangList();
+      $('lang-modal').classList.remove('hidden');
+    });
+    $('lang-close').addEventListener('click', function () {
+      $('lang-modal').classList.add('hidden');
+    });
+    $('unlock-form').addEventListener('submit', unlock);
+    $('btn-change').addEventListener('click', backToUnlock);
+    $('btn-selftest').addEventListener('click', async function () {
+      var out = $('selftest-out');
+      out.textContent = 'testing this device…';
+      var r = await deviceTest();
+      if (r.ok) {
+        out.textContent = 'WebRTC works on this device — a direct test connection succeeded.';
+        $('rtc-help').classList.add('hidden');
+      } else if (r.kind === 'nocand') {
+        out.textContent = 'No network candidates at all: this browser is not allowed to open WebRTC connections.';
+        $('rtc-help').classList.remove('hidden');
+      } else if (r.kind === 'nopath') {
+        var k = r.kinds;
+        out.textContent =
+          'Candidates: host ' + k.host + ' · srflx ' + k.srflx + ' · relay ' + k.relay + ' · v6 ' + (k.v6 || 0) +
+          ' — the two ends could not connect (' + r.why + '). ' +
+          (k.relay === 0
+            ? 'No relay server answered, so nothing can carry the media. Turn the VPN off, or add a relay that works from your network in the settings.'
+            : 'A relay was found but the connection still failed — this network is blocking the media itself.');
+        $('rtc-help').classList.remove('hidden');
+      } else {
+        out.textContent = 'The test could not run: ' + r.why;
+        $('rtc-help').classList.add('hidden');
+      }
+    });
+    $('btn-relaytest').addEventListener('click', async function () {
+      var out = $('selftest-out');
+      out.textContent = 'testing the relay…';
+      var all = TURN.concat(parseIceLines($('custom-ice').value));
+      var r = await deviceTest({ relayOnly: true, servers: all });
+
+      if (r.ok) {
+        out.textContent = 'The relay works — a call can go through it even on a network like this.';
+        return;
+      }
+      if (r.kind === 'nocand' || (r.kinds && r.kinds.relay === 0)) {
+        out.textContent = 'No relay server answered. Calls and files cannot work on this network until one is reachable — check the host, the username and the password.';
+        return;
+      }
+
+      // The relay answered, so the credentials are good, but no media moved: this
+      // is what a network that blocks UDP looks like. Try the TCP/TLS lines only.
+      out.textContent = 'The relay answered but the media did not flow — trying TCP/TLS only…';
+      var tcp = all.filter(function (srv) {
+        return /transport=tcp/i.test(srv.urls) || /^turns:/i.test(srv.urls);
+      });
+      if (!tcp.length) {
+        out.textContent = 'The relay answered but cannot carry media from this network, and there is no TCP/TLS line to fall back to.';
+        return;
+      }
+      var t = await deviceTest({ relayOnly: true, servers: tcp });
+      if (t.ok) {
+        out.textContent =
+          'The relay works over TCP/TLS. Keep only the lines that contain ?transport=tcp or start with turns: in your settings, and drop the others.';
+        return;
+      }
+      var oneSided = t.sides && ((t.sides[1].relay === 0) !== (t.sides[2].relay === 0));
+      out.textContent = oneSided
+        ? 'The relay only answered one side (' + t.sides[1].relay + ' / ' + t.sides[2].relay +
+          ' relay candidates). It is refusing the second connection — usually the account allowance or a rate limit. Check your usage on the relay dashboard, or use a relay that allows both ends.'
+        : 'The relay answers on both ends but no media moves (' + t.why + '), over UDP and over TCP. ' +
+          'This is the loopback test inside one browser, so it is worth one real check before blaming the network: ' +
+          'put two devices in the same room and start a call. If that call has sound, this test is wrong and the relay is fine.';
+    });
+    $('fp-chip').addEventListener('click', function () {
+      var full = this.dataset.full;
+      if (!full) return;
+      var open = !this.classList.contains('open');
+      this.classList.toggle('open', open);
+      this.textContent = open ? full : full.slice(0, 7);
+      clearTimeout(this._fpTimer);
+      if (open) {
+        var self = this;
+        this._fpTimer = setTimeout(function () {
+          self.classList.remove('open');
+          self.textContent = full.slice(0, 7);
+        }, 4000);
+      }
+    });
+    // Coming back to the app: if people are already connected, go straight to the
+    // chat instead of leaving the waiting screen up.
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden || !state.engine) return;
+      if (state.engine.livePeerIds().length) hideWaitPanel();
+    });
+
+    $('call-invite-join').addEventListener('click', function () {
+      if (call.sending) return;
+      startCall(!!call.inviteVideo);
+    });
+    $('people').addEventListener('click', function () {
+      renderPeople();
+      $('people-modal').classList.remove('hidden');
+    });
+    $('people-close').addEventListener('click', function () {
+      $('people-modal').classList.add('hidden');
+    });
+    $('btn-diagrun').addEventListener('click', runDiagnostics);
+    $('btn-diag').addEventListener('click', async function () {
+      var text = diagReport();
+      try {
+        await navigator.clipboard.writeText(text);
+        toast(t('copied'));
+      } catch (e) {
+        toast(t('copyFailed') + text.replace(/\n/g, ' | '), 9000);
+      }
+    });
+
+    $('composer').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var input = $('message');
+      var text = input.value.trim();
+      if (!text) return;
+      if (!state.engine || !state.engine.livePeerIds().length) return toast(t('nobody'));
+      state.engine.sendText(text);
+      addMessage({ text: text, ts: Date.now(), mine: true });
+      input.value = '';
+      input.focus();
+    });
+    $('message').addEventListener('input', function () {
+      if (!state.engine) return;
+      var now = Date.now();
+      if (now - state.lastTyping > 1600) {
+        state.lastTyping = now;
+        state.engine.sendTyping();
+      }
+    });
+
+    $('attach').addEventListener('click', function () {
+      $('file-input').click();
+    });
+    $('file-input').addEventListener('change', function () {
+      var list = Array.prototype.slice.call(this.files || []);
+      this.value = '';
+      if (list.length) sendFiles(list);
+    });
+    $('record').addEventListener('click', toggleRecording);
+    // The two icons mean "be in an audio call" / "be in a video call", so pressing
+    // them while already in one switches the kind instead of doing nothing.
+    $('call').addEventListener('click', function () {
+      if (!call.sending) return startCall(false);
+      var cam = call.local && call.local.getVideoTracks()[0];
+      if (cam && cam.enabled) {
+        $('btn-cam').click(); // switch the room back to audio
+        return;
+      }
+      openCall();
+    });
+    $('video').addEventListener('click', function () {
+      if (!call.sending) return startCall(true);
+      var cam = call.local && call.local.getVideoTracks()[0];
+      if (!cam || !cam.enabled) {
+        $('btn-cam').click(); // switch the room to video
+        return;
+      }
+      openCall();
+    });
+    $('call-join').addEventListener('click', function () { startCall(false); });
+    $('call-join-video').addEventListener('click', function () { startCall(true); });
+    $('btn-mic').addEventListener('click', function () {
+      var off = !this.classList.contains('off');
+      this.classList.toggle('off', off);
+      if (state.engine) state.engine.setMuted(off);
+      var self = tileFor('self');
+      if (self) {
+        self.classList.remove('speaking');
+        self.style.setProperty('--lvl', '0');
+      }
+    });
+    $('btn-cam').addEventListener('click', async function () {
+      var turnOn = this.classList.contains('off'); // it is off, so this tap turns it on
+      this.classList.toggle('off', !turnOn);
+      if (!state.engine) return;
+      try {
+        await state.engine.setCamOn(turnOn);
+        var mine = state.engine.myNum != null ? state.engine.myNum : 1;
+        if (turnOn) callTile('self', state.engine.localStream, mine, true);
+        relayout();
+        relayoutSoon();
+      } catch (e) {
+        this.classList.toggle('off', turnOn); // put the button back
+        toast(t('camUnavailable'));
+      }
+    });
+    $('btn-hang').addEventListener('click', hangUp);
+    window.addEventListener('resize', function () {
+      if (call.active) layout();
+    });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () { if (call.active) layout(); }, 250);
+    });
+    $('call-min').addEventListener('click', function () {
+      $('callui').classList.add('hidden');
+    });
+    $('exit').addEventListener('click', leaveRoom);
+
+    window.addEventListener('beforeunload', function () {
+      if (state.engine) state.engine.leave();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && state.recording) stopRecording(true);
+    });
+  }
+
+  // Android's back button: leave the call, then a sheet, then the room, then exit.
+  function wireBackButton() {
+    var cap = window.Capacitor;
+    if (!cap || !cap.Plugins || !cap.Plugins.App) return;
+    try {
+      cap.Plugins.App.addListener('backButton', function () {
+        if (!$('callui').classList.contains('hidden')) return hangUp();
+        if (!$('adv-modal').classList.contains('hidden')) return $('adv-modal').classList.add('hidden');
+        if (!$('lang-modal').classList.contains('hidden')) return $('lang-modal').classList.add('hidden');
+        if (!$('chat').classList.contains('hidden')) return leaveRoom();
+        cap.Plugins.App.exitApp();
+      });
+    } catch (e) {}
+  }
+
+  function boot() {
+    $('build').textContent = 'xline ' + VERSION + ' · ' + BUILD;
+    // Type __ghostline in the console to inspect the room while it runs.
+    window.__ghostline = { state: state, call: call, deviceTest: deviceTest, openViewer: openViewer };
+    bind();
+    document.addEventListener('click', unlockMedia);
+    document.addEventListener('touchstart', unlockMedia, { passive: true });
+    wireViewer();
+    wireBackButton();
+    var savedLang = 'en';
+    try { savedLang = localStorage.getItem('xline.lang') || 'en'; } catch (e) {}
+    applyLang(STRINGS[savedLang] ? savedLang : 'en');
+    paintStrength();
+    if (!window.isSecureContext) {
+      $('unlock-status').textContent = 'This browser blocks private connections here. Open the file directly, or from an https:// address.';
+      $('unlock-status').classList.add('error');
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
